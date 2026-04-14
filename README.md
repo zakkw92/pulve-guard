@@ -1,7 +1,7 @@
-# 🌱 Crop Care
+# 🌿 Pulve Guard
 
-**Crop Care** é uma aplicação web voltada para gestão agrícola moderna.  
-Simplifica o registro de pulverizações, integra dados via API e oferece relatórios claros para apoiar decisões no campo.
+**Pulve Guard** é uma aplicação web voltada para gestão agrícola inteligente.  
+Simplifica o registro de pulverizações, integra dados via API e oferece relatórios claros para apoiar decisões no campo com segurança e eficiência.
 
 ---
 
@@ -12,11 +12,10 @@ Simplifica o registro de pulverizações, integra dados via API e oferece relat�
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
 
-
 ---
 
 ## ✨ Funcionalidades
-- Registro e acompanhamento de pulverizações  
+- Registro e acompanhamento de pulverizações agrícolas  
 - Integração com APIs externas (Supabase)  
 - Visualização de dados com gráficos e relatórios  
 - Interface moderna com React, Vite e TailwindCSS  
@@ -26,9 +25,7 @@ Simplifica o registro de pulverizações, integra dados via API e oferece relat�
 
 ## 📦 Instalação
 ```bash
-git clone https://github.com/zakkw92/crop-care.git
-cd crop-care
+git clone https://github.com/zakkw92/pulve-guard.git
+cd pulve-guard
 npm install
 npm run dev
-
-
