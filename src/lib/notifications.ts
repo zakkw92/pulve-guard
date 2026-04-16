@@ -1,5 +1,6 @@
 // Browser notification utilities for scheduled spraying reminders
 
+// ─── Permissão ────────────────────────────────────────────────────────────────
 export async function requestNotificationPermission(): Promise<boolean> {
   if (!("Notification" in window)) return false;
   if (Notification.permission === "granted") return true;
@@ -17,27 +18,61 @@ export function getNotificationPermission(): NotificationPermission | "unsupport
   return Notification.permission;
 }
 
-export function scheduleNotification(title: string, body: string, scheduledTime: Date): number | null {
-  const now = Date.now();
-  const delay = scheduledTime.getTime() - now;
-  if (delay <= 0) return null; // Already passed
-  
-  const timeoutId = window.setTimeout(() => {
-    if (Notification.permission === "granted") {
-      new Notification(title, {
-        body,
-        icon: "/placeholder.svg",
-        tag: `pulverizacao-${scheduledTime.getTime()}`,
-      });
-    }
-  }, delay);
+// ─── Service Worker ───────────────────────────────────────────────────────────
+let swRegistration: ServiceWorkerRegistration | null = null;
+let swReady = false;
 
-  return timeoutId;
+export async function initNotifications(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    swRegistration = await navigator.serviceWorker.register("/sw-notifications.js", { scope: "/" });
+    await navigator.serviceWorker.ready;
+    swReady = true;
+    console.log("[notifications] SW registrado com sucesso");
+  } catch (err) {
+    console.warn("[notifications] Falha ao registrar SW, usando fallback:", err);
+  }
 }
 
-// Store active timeout IDs to allow cancellation
+function sendToSW(message: object): boolean {
+  const sw = swRegistration?.active ?? swRegistration?.waiting ?? swRegistration?.installing;
+  if (sw) {
+    sw.postMessage(message);
+    return true;
+  }
+  return false;
+}
+
+// ─── Fallback com setTimeout ──────────────────────────────────────────────────
 const activeTimers = new Map<string, number>();
 
+function scheduleViaTimeout(key: string, title: string, body: string, fireAt: number): void {
+  const delay = fireAt - Date.now();
+  if (delay <= 0) return;
+
+  if (activeTimers.has(key)) clearTimeout(activeTimers.get(key)!);
+
+  const id = window.setTimeout(() => {
+    if (Notification.permission === "granted") {
+      new Notification(title, { body, icon: "/placeholder.svg", tag: key });
+    }
+    activeTimers.delete(key);
+  }, delay);
+
+  activeTimers.set(key, id);
+}
+
+function cancelViaTimeout(irrigacaoId: string): void {
+  for (const suffix of ["-reminder", "-exact"]) {
+    const key = `${irrigacaoId}${suffix}`;
+    if (activeTimers.has(key)) {
+      clearTimeout(activeTimers.get(key)!);
+      activeTimers.delete(key);
+    }
+  }
+}
+
+// ─── API pública ──────────────────────────────────────────────────────────────
 export function scheduleIrrigacaoNotification(
   irrigacaoId: string,
   culturaNome: string,
@@ -45,50 +80,34 @@ export function scheduleIrrigacaoNotification(
   horario: string, // HH:mm
   produto: string
 ): void {
-  // Cancel existing timer for this irrigation
-  cancelNotification(irrigacaoId);
+  const scheduledDate = new Date(`${data}T${horario}:00`).getTime();
+  const reminderDate = scheduledDate - 30 * 60 * 1000;
 
-  const [hours, minutes] = horario.split(":").map(Number);
-  const scheduledDate = new Date(`${data}T${horario}:00`);
-
-  // Schedule 30 min before
-  const reminderDate = new Date(scheduledDate.getTime() - 30 * 60 * 1000);
-  
-  if (reminderDate.getTime() > Date.now()) {
-    const timerId = scheduleNotification(
-      "🔔 Pulverização em 30 minutos",
-      `${culturaNome} — ${produto || "Sem produto"} às ${horario}`,
-      reminderDate
-    );
-    if (timerId !== null) {
-      activeTimers.set(`${irrigacaoId}-reminder`, timerId);
-    }
+  if (swReady && sendToSW({ type: "SCHEDULE", payload: { id: irrigacaoId, culturaNome, data, horario, produto } })) {
+    return;
   }
 
-  // Schedule at exact time
-  if (scheduledDate.getTime() > Date.now()) {
-    const timerId = scheduleNotification(
-      "⏰ Hora de pulverizar!",
-      `${culturaNome} — ${produto || "Sem produto"}`,
-      scheduledDate
-    );
-    if (timerId !== null) {
-      activeTimers.set(`${irrigacaoId}-exact`, timerId);
-    }
-  }
+  // fallback local
+  cancelViaTimeout(irrigacaoId);
+
+  scheduleViaTimeout(
+    `${irrigacaoId}-reminder`,
+    "🔔 Pulverização em 30 minutos",
+    `${culturaNome} — ${produto || "Sem produto"} às ${horario}`,
+    reminderDate
+  );
+
+  scheduleViaTimeout(
+    `${irrigacaoId}-exact`,
+    "⏰ Hora de pulverizar!",
+    `${culturaNome} — ${produto || "Sem produto"}`,
+    scheduledDate
+  );
 }
 
 export function cancelNotification(irrigacaoId: string): void {
-  const reminderKey = `${irrigacaoId}-reminder`;
-  const exactKey = `${irrigacaoId}-exact`;
-  
-  if (activeTimers.has(reminderKey)) {
-    clearTimeout(activeTimers.get(reminderKey)!);
-    activeTimers.delete(reminderKey);
-  }
-  if (activeTimers.has(exactKey)) {
-    clearTimeout(activeTimers.get(exactKey)!);
-    activeTimers.delete(exactKey);
+  if (!(swReady && sendToSW({ type: "CANCEL", payload: { id: irrigacaoId } }))) {
+    cancelViaTimeout(irrigacaoId);
   }
 }
 
