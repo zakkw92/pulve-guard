@@ -30,7 +30,7 @@ export default function CalendarioPage() {
       const [p, c] = await Promise.all([getPulverizacoes(), getCulturas()]);
       setPulverizacoes(p);
       setCulturas(c);
-    } catch (e: any) {
+    } catch {
       toast.error("Erro ao carregar dados");
     } finally {
       setLoading(false);
@@ -50,8 +50,8 @@ export default function CalendarioPage() {
     if (!i.concluida) entry.pendentes++;
   });
 
-  const getCultura = (id: string) => culturas.find(c => c.id === id);
-  const getCulturaNome = (id: string) => getCultura(id)?.nome || "Cultura";
+  const getCultura = useCallback((id: string) => culturas.find(c => c.id === id), [culturas]);
+  const getCulturaNome = useCallback((id: string) => getCultura(id)?.nome ?? "Cultura", [getCultura]);
 
   useEffect(() => {
     if (notifPermission === "granted") {
@@ -60,7 +60,7 @@ export default function CalendarioPage() {
         getCulturaNome
       );
     }
-  }, [pulverizacoes, notifPermission]);
+  }, [pulverizacoes, notifPermission, getCulturaNome]);
 
   const handleRequestPermission = async () => {
     const granted = await requestNotificationPermission();
