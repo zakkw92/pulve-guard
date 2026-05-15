@@ -1,9 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Cultura } from "@/types/cultura.types";
 import type { Pulverizacao } from "@/types/pulverizacao.types";
-import type { AreaCultura } from "@/types/area.types";
+import type { Area, AreaCultura } from "@/types/area.types";
 
-export type { Cultura, Pulverizacao };
+export type { Cultura, Pulverizacao, Area, AreaCultura };
 
 export async function getPulverizacoes(): Promise<Pulverizacao[]> {
   const { data, error } = await supabase
@@ -72,6 +72,34 @@ export async function addPulverizacao(
     observacao,
     user_id: user.id,
   });
+  if (error) throw error;
+}
+
+export async function getAreas(): Promise<Area[]> {
+  const { data, error } = await supabase.from("areas").select("*").order("nome", { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function addArea(nome: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Usuário não autenticado");
+  const { error } = await supabase.from("areas").insert({ nome, user_id: user.id });
+  if (error) throw error;
+}
+
+export async function deleteArea(id: string): Promise<void> {
+  const { error } = await supabase.from("areas").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function addAreaCultura(areaId: string, culturaId: string, ano: number): Promise<void> {
+  const { error } = await supabase.from("area_culturas").insert({ area_id: areaId, cultura_id: culturaId, ano });
+  if (error) throw error;
+}
+
+export async function deleteAreaCultura(id: string): Promise<void> {
+  const { error } = await supabase.from("area_culturas").delete().eq("id", id);
   if (error) throw error;
 }
 
