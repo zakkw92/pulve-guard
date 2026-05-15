@@ -25,10 +25,15 @@ export function NovaIrrigacaoDialog({ open, onOpenChange, defaultDate, onSaved }
   const [observacao, setObservacao] = useState("");
   const [culturas, setCulturas] = useState<Cultura[]>([]);
   const [saving, setSaving] = useState(false);
+  const [loadingCulturas, setLoadingCulturas] = useState(false);
 
   useEffect(() => {
     if (open) {
-      getCulturas().then(setCulturas).catch(() => toast.error("Erro ao carregar culturas"));
+      setLoadingCulturas(true);
+      getCulturas()
+        .then(setCulturas)
+        .catch((e) => { console.error(e); toast.error("Erro ao carregar culturas"); })
+        .finally(() => setLoadingCulturas(false));
     }
   }, [open]);
 
@@ -53,7 +58,9 @@ export function NovaIrrigacaoDialog({ open, onOpenChange, defaultDate, onSaved }
         <div className="space-y-4">
           <div>
             <Label>Cultura</Label>
-            {culturas.length === 0 ? (
+            {loadingCulturas ? (
+              <p className="text-sm text-muted-foreground mt-1">Carregando culturas...</p>
+            ) : culturas.length === 0 ? (
               <p className="text-sm text-muted-foreground mt-1">Cadastre uma cultura primeiro na aba "Culturas"</p>
             ) : (
               <Select value={culturaId} onValueChange={setCulturaId}>
@@ -84,7 +91,7 @@ export function NovaIrrigacaoDialog({ open, onOpenChange, defaultDate, onSaved }
           </div>
           <div><Label>Horário</Label><Input type="time" value={horario} onChange={e => setHorario(e.target.value)} /></div>
           <div><Label>Observação (opcional)</Label><Input placeholder="Ex: Condições climáticas favoráveis..." value={observacao} onChange={e => setObservacao(e.target.value)} maxLength={200} /></div>
-          <Button onClick={handleSave} className="w-full" disabled={culturas.length === 0 || saving}>{saving ? "Salvando..." : "Salvar"}</Button>
+          <Button onClick={handleSave} className="w-full" disabled={!culturaId || !produto || culturas.length === 0 || saving}>{saving ? "Salvando..." : "Salvar"}</Button>
         </div>
       </DialogContent>
     </Dialog>
