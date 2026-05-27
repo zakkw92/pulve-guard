@@ -20,7 +20,7 @@ export default function AppLayout() {
     <div className="min-h-screen flex flex-col max-w-lg mx-auto">
       <header className="gradient-header px-4 py-4 flex items-center gap-2 shadow-md">
         <SprayCan className="h-6 w-6 text-primary-foreground" />
-        <h1 className="text-lg font-bold text-primary-foreground flex-1">AgroPulveriza</h1>
+        <h1 className="text-lg font-bold text-primary-foreground flex-1">Pulve Guard</h1>
         <Button variant="ghost" size="icon" onClick={signOut} className="text-primary-foreground hover:bg-primary-foreground/10">
           <LogOut className="h-5 w-5" />
         </Button>

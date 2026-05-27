@@ -43,7 +43,7 @@ export default function AuthPage() {
           <div className="gradient-header mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3">
             <SprayCan className="h-7 w-7 text-primary-foreground" />
           </div>
-          <CardTitle className="text-xl">AgroPulveriza</CardTitle>
+          <CardTitle className="text-xl">Pulve Guard</CardTitle>
           <p className="text-sm text-muted-foreground">
             {isLogin ? "Entre na sua conta" : "Crie sua conta"}
           </p>
