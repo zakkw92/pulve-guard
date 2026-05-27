@@ -85,7 +85,7 @@ export default function AreasPage() {
   };
 
   const currentYear = new Date().getFullYear();
-  const anos = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
+  const anos = Array.from({ length: 20 }, (_, i) => (currentYear -  + i).toString());
 
   if (loading) {
     return <div className="flex justify-center py-12"><div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" /></div>;
