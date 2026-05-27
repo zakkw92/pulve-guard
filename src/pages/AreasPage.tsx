@@ -69,7 +69,11 @@ export default function AreasPage() {
   const handleVincular = async () => {
     if (!selectedCultura || !selectedAno) return;
     try {
-      await addAreaCultura(vincularAreaId, selectedCultura, parseInt(selectedAno));
+     await addAreaCultura({
+  area_id: vincularAreaId,
+  cultura_id: selectedCultura,
+  ano: parseInt(selectedAno),
+});
       setVincularOpen(false);
       setSelectedCultura("");
       loadAreaCulturas(vincularAreaId);

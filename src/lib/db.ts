@@ -93,8 +93,14 @@ export async function deleteArea(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function addAreaCultura(areaId: string, culturaId: string, ano: number): Promise<void> {
-  const { error } = await supabase.from("area_culturas").insert({ area_id: areaId, cultura_id: culturaId, ano });
+export async function addAreaCultura(values: { area_id: string; cultura_id: string; ano: number }): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Usuário não autenticado");
+
+  const { error } = await supabase
+    .from("area_culturas")
+    .insert({ ...values, user_id: user.id });
+
   if (error) throw error;
 }
 
@@ -103,7 +109,6 @@ export async function deleteAreaCultura(id: string): Promise<void> {
   if (error) throw error;
 }
 
-// exemplo corrigido de getAreaCulturas
 export async function getAreaCulturas(areaId: string): Promise<(AreaCultura & { cultura: Cultura })[]> {
   const { data, error } = await supabase
     .from("area_culturas")
@@ -111,6 +116,5 @@ export async function getAreaCulturas(areaId: string): Promise<(AreaCultura & { 
     .eq("area_id", areaId)
     .order("ano", { ascending: false });
   if (error) throw error;
-  // aqui não precisa mais de `any`, já tipamos corretamente
   return (data ?? []) as (AreaCultura & { cultura: Cultura })[];
 }
