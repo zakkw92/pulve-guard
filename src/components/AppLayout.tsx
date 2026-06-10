@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, Leaf, ListChecks, SprayCan, BarChart3, LogOut, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth.hook";
-import "../styles/AppLayout.css";
+import "@/styles/AppLayout.css";
 
 const tabs = [
   { path: "/", label: "Calendário", icon: CalendarDays },
