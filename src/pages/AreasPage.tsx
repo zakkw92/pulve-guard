@@ -8,6 +8,8 @@ import { getAreas, addArea, deleteArea, getAreaCulturas, addAreaCultura, deleteA
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import "../styles/pages.css";
+import "../styles/AreasPage.css";
 
 export default function AreasPage() {
   const [areas, setAreas] = useState<Area[]>([]);
@@ -18,7 +20,6 @@ export default function AreasPage() {
   const [expandedArea, setExpandedArea] = useState<string | null>(null);
   const [areaCulturas, setAreaCulturas] = useState<Record<string, (AreaCultura & { cultura: Cultura })[]>>({});
 
-  // Vincular cultura dialog
   const [vincularOpen, setVincularOpen] = useState(false);
   const [vincularAreaId, setVincularAreaId] = useState("");
   const [selectedCultura, setSelectedCultura] = useState("");
@@ -69,11 +70,11 @@ export default function AreasPage() {
   const handleVincular = async () => {
     if (!selectedCultura || !selectedAno) return;
     try {
-     await addAreaCultura({
-  area_id: vincularAreaId,
-  cultura_id: selectedCultura,
-  ano: parseInt(selectedAno),
-});
+      await addAreaCultura({
+        area_id: vincularAreaId,
+        cultura_id: selectedCultura,
+        ano: parseInt(selectedAno),
+      });
       setVincularOpen(false);
       setSelectedCultura("");
       loadAreaCulturas(vincularAreaId);
@@ -89,16 +90,16 @@ export default function AreasPage() {
   };
 
   const currentYear = new Date().getFullYear();
-  const anos = Array.from({ length: 20 }, (_, i) => (currentYear -  + i).toString());
+  const anos = Array.from({ length: 20 }, (_, i) => (currentYear - + i).toString());
 
   if (loading) {
-    return <div className="flex justify-center py-12"><div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" /></div>;
+    return <div className="page-loading"><div className="page-loading__spinner" /></div>;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-foreground">Minhas Áreas</h2>
+      <div className="page-header">
+        <h2 className="page-header__title">Minhas Áreas</h2>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="gap-1"><Plus className="h-4 w-4" />Nova</Button>
@@ -117,47 +118,47 @@ export default function AreasPage() {
       </div>
 
       {areas.length === 0 ? (
-        <Card><CardContent className="py-8 text-center"><MapPin className="mx-auto h-10 w-10 text-muted-foreground/50 mb-2" /><p className="text-muted-foreground text-sm">Nenhuma área cadastrada</p><p className="text-muted-foreground text-xs mt-1">Cadastre suas áreas e vincule culturas a elas</p></CardContent></Card>
+        <Card><CardContent className="empty-card__content"><MapPin className="empty-card__icon" /><p className="empty-card__text">Nenhuma área cadastrada</p><p className="empty-card__subtext">Cadastre suas áreas e vincule culturas a elas</p></CardContent></Card>
       ) : (
-        <div className="space-y-3">
+        <div className="list-space">
           {areas.map(area => (
             <Card key={area.id}>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shrink-0">
-                    <MapPin className="h-5 w-5 text-primary-foreground" />
+                  <div className="area-avatar">
+                    <MapPin className="item-card__avatar-icon" />
                   </div>
-                  <button className="flex-1 text-left" onClick={() => toggleExpand(area.id)}>
-                    <p className="font-semibold text-foreground">{area.nome}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <button className="area-info" onClick={() => toggleExpand(area.id)}>
+                    <p className="area-info__name">{area.nome}</p>
+                    <p className="area-info__sub">
                       {areaCulturas[area.id] ? `${areaCulturas[area.id].length} cultura(s) vinculada(s)` : "Toque para ver culturas"}
                     </p>
                   </button>
-                  {expandedArea === area.id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                  {expandedArea === area.id ? <ChevronUp className="area-chevron" /> : <ChevronDown className="area-chevron" />}
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(area.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
+                    <Trash2 className="trash-icon" />
                   </Button>
                 </div>
 
                 {expandedArea === area.id && (
-                  <div className="mt-4 pl-13 space-y-2">
+                  <div className="area-culturas">
                     {(areaCulturas[area.id] ?? []).map(ac => (
-                      <div key={ac.id} className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2">
-                        <div className="h-6 w-6 rounded-full shrink-0" style={{ backgroundColor: ac.cultura.cor }} />
-                        <span className="flex-1 text-sm text-foreground">{ac.cultura.nome}</span>
-                        <span className="text-xs text-muted-foreground">{ac.ano}</span>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDesvincular(ac.id, area.id)}>
-                          <Trash2 className="h-3 w-3 text-destructive" />
+                      <div key={ac.id} className="area-cultura-item">
+                        <div className="area-cultura-item__dot" style={{ backgroundColor: ac.cultura.cor }} />
+                        <span className="area-cultura-item__name">{ac.cultura.nome}</span>
+                        <span className="area-cultura-item__year">{ac.ano}</span>
+                        <Button variant="ghost" size="icon" className="area-cultura-item__btn" onClick={() => handleDesvincular(ac.id, area.id)}>
+                          <Trash2 className="area-cultura-item__trash" />
                         </Button>
                       </div>
                     ))}
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-1 w-full"
+                      className="area-vincular-btn"
                       onClick={() => { setVincularAreaId(area.id); setVincularOpen(true); }}
                     >
-                      <Link className="h-3 w-3" />Vincular cultura
+                      <Link className="area-vincular-btn__icon" />Vincular cultura
                     </Button>
                   </div>
                 )}
@@ -167,7 +168,6 @@ export default function AreasPage() {
         </div>
       )}
 
-      {/* Dialog vincular cultura */}
       <Dialog open={vincularOpen} onOpenChange={setVincularOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Vincular Cultura</DialogTitle></DialogHeader>
@@ -179,8 +179,8 @@ export default function AreasPage() {
                 <SelectContent>
                   {culturas.map(c => (
                     <SelectItem key={c.id} value={c.id}>
-                      <div className="flex items-center gap-2">
-                        <div className="h-3 w-3 rounded-full" style={{ backgroundColor: c.cor }} />
+                      <div className="cultura-option">
+                        <div className="cultura-option__dot" style={{ backgroundColor: c.cor }} />
                         {c.nome}
                       </div>
                     </SelectItem>

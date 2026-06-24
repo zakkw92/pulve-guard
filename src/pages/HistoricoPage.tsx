@@ -7,6 +7,7 @@ import { getPulverizacoes, getCulturas, togglePulverizacao, deletePulverizacao, 
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
+import "../styles/pages.css";
 
 export default function HistoricoPage() {
   const [pulverizacoes, setPulverizacoes] = useState<Pulverizacao[]>([]);
@@ -30,51 +31,52 @@ export default function HistoricoPage() {
     try { await togglePulverizacao(p.id, p.concluida); load(); }
     catch { toast.error("Erro"); }
   };
+
   const handleDelete = async (id: string) => {
     try { await deletePulverizacao(id); load(); }
     catch { toast.error("Erro"); }
   };
 
   if (loading) {
-    return <div className="flex justify-center py-12"><div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" /></div>;
+    return <div className="page-loading"><div className="page-loading__spinner" /></div>;
   }
 
   if (pulverizacoes.length === 0) {
-    return <Card><CardContent className="py-12 text-center"><ListX className="mx-auto h-10 w-10 text-muted-foreground/50 mb-2" /><p className="text-muted-foreground text-sm">Nenhuma pulverização registrada</p></CardContent></Card>;
+    return <Card><CardContent className="empty-card__content" style={{ paddingTop: "3rem", paddingBottom: "3rem" }}><ListX className="empty-card__icon" /><p className="empty-card__text">Nenhuma pulverização registrada</p></CardContent></Card>;
   }
 
   return (
-    <div className="space-y-3">
+    <div className="list-space">
       {pulverizacoes.map(irr => {
         const cultura = getCultura(irr.cultura_id);
         return (
-          <Card key={irr.id} className={irr.concluida ? "opacity-70" : ""}>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: cultura?.cor || "hsl(var(--primary))" }}>
-                <SprayCan className="h-5 w-5 text-primary-foreground" />
+          <Card key={irr.id} className={irr.concluida ? "item-card--done" : ""}>
+            <CardContent className="item-card__content">
+              <div className="item-card__avatar" style={{ backgroundColor: cultura?.cor || "hsl(var(--primary))" }}>
+                <SprayCan className="item-card__avatar-icon" />
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="font-semibold text-sm text-foreground">{cultura?.nome || "Cultura"}</p>
-                  {irr.produto && <span className="text-xs bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded">{irr.produto}</span>}
+              <div className="item-card__body">
+                <div className="item-card__body-row">
+                  <p className="item-card__name">{cultura?.nome || "Cultura"}</p>
+                  {irr.produto && <span className="item-card__tag">{irr.produto}</span>}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="item-card__meta">
                   {format(parseISO(irr.data), "dd/MM/yyyy", { locale: ptBR })} às {irr.horario.slice(0, 5)}
                   {irr.dosagem && ` • ${irr.dosagem}`}
                   {irr.volume_calda && ` • Calda: ${irr.volume_calda}`}
                 </p>
-                {irr.observacao && <p className="text-xs text-muted-foreground mt-0.5">{irr.observacao}</p>}
+                {irr.observacao && <p className="item-card__obs">{irr.observacao}</p>}
               </div>
               {irr.concluida ? (
-                <Badge variant="secondary" className="bg-success/15 text-success text-xs shrink-0">Concluída</Badge>
+                <Badge variant="secondary" className="badge-success shrink-0">Concluída</Badge>
               ) : (
-                <Badge variant="secondary" className="bg-warning/15 text-warning text-xs shrink-0">Pendente</Badge>
+                <Badge variant="secondary" className="badge-warning shrink-0">Pendente</Badge>
               )}
               <Button variant="ghost" size="icon" onClick={() => handleToggle(irr)}>
-                <Check className={`h-4 w-4 ${irr.concluida ? "text-success" : "text-muted-foreground"}`} />
+                <Check className={irr.concluida ? "check-icon--done" : "check-icon--pending"} />
               </Button>
               <Button variant="ghost" size="icon" onClick={() => handleDelete(irr.id)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
+                <Trash2 className="trash-icon" />
               </Button>
             </CardContent>
           </Card>
