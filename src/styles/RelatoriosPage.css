@@ -1,0 +1,110 @@
+/* Period picker */
+.periodo__content {
+	@apply p-4;
+}
+
+.periodo__label {
+	@apply text-sm font-semibold text-foreground mb-3;
+}
+
+.periodo__pickers {
+	@apply flex gap-2 items-center flex-wrap;
+}
+
+/* Stat cards grid */
+.stat-grid {
+	@apply grid grid-cols-2 gap-3;
+}
+
+/* StatCard */
+.stat-card__content {
+	@apply p-4 flex items-center gap-3;
+}
+
+.stat-card__label {
+	@apply text-xs text-muted-foreground;
+}
+
+.stat-card__value {
+	@apply text-xl font-bold text-foreground;
+}
+
+/* Chart cards */
+.chart-card__content {
+	@apply h-56;
+}
+
+.chart-card__content--flex {
+	@apply h-56 flex items-center;
+}
+
+/* Pie legend */
+.pie-legend {
+	@apply flex-1 space-y-1.5;
+}
+
+.pie-legend__item {
+	@apply flex items-center gap-2 text-xs;
+}
+
+.pie-legend__dot {
+	@apply h-3 w-3 rounded-full shrink-0;
+}
+
+.pie-legend__name {
+	@apply text-foreground truncate;
+}
+
+.pie-legend__value {
+	@apply text-muted-foreground ml-auto;
+}
+
+/* Detail table */
+.detail-table {
+	@apply divide-y divide-border;
+}
+
+.detail-table__row {
+	@apply flex items-center gap-3 px-4 py-3;
+}
+
+.detail-table__avatar {
+	@apply h-8 w-8 rounded-full shrink-0 flex items-center justify-center;
+}
+
+.detail-table__avatar-icon {
+	@apply h-4 w-4 text-primary-foreground;
+}
+
+.detail-table__body {
+	@apply flex-1 min-w-0;
+}
+
+.detail-table__name {
+	@apply text-sm font-semibold text-foreground;
+}
+
+.detail-table__sub {
+	@apply text-xs text-muted-foreground;
+}
+
+.detail-table__count {
+	@apply text-right;
+}
+
+.detail-table__count-value {
+	@apply text-lg font-bold text-foreground;
+}
+
+/* DatePicker button */
+.date-picker-btn {
+	@apply justify-start text-left font-normal gap-2 flex-1 min-w-[140px];
+}
+
+.date-picker-btn__icon {
+	@apply h-4 w-4;
+}
+
+.date-picker-btn__label {
+	@apply text-xs text-muted-foreground;
+}

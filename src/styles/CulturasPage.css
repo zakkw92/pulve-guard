@@ -1,0 +1,15 @@
+.cor-picker {
+	@apply flex flex-wrap gap-2 mt-2;
+}
+
+.cor-picker__option {
+	@apply h-8 w-8 rounded-full border-2 transition-transform;
+}
+
+.cor-picker__option--selected {
+	@apply scale-110 border-foreground;
+}
+
+.cor-picker__option--unselected {
+	@apply border-transparent;
+}

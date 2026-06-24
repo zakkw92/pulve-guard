@@ -1,0 +1,19 @@
+.not-found {
+	@apply flex min-h-screen items-center justify-center bg-muted;
+}
+
+.not-found__box {
+	@apply text-center;
+}
+
+.not-found__title {
+	@apply mb-4 text-4xl font-bold;
+}
+
+.not-found__message {
+	@apply mb-4 text-xl text-muted-foreground;
+}
+
+.not-found__link {
+	@apply text-primary underline hover:text-primary/90;
+}

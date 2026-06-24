@@ -1,0 +1,23 @@
+.auth-wrapper {
+	@apply min-h-screen flex items-center justify-center p-4 bg-background;
+}
+
+.auth-logo {
+	@apply gradient-header mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3;
+}
+
+.auth-logo__icon {
+	@apply h-7 w-7 text-primary-foreground;
+}
+
+.auth-subtitle {
+	@apply text-sm text-muted-foreground;
+}
+
+.auth-toggle {
+	@apply text-sm text-primary hover:underline;
+}
+
+.auth-toggle-wrapper {
+	@apply text-center mt-4;
+}

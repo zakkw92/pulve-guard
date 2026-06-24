@@ -1,0 +1,64 @@
+.dialog-content {
+	@apply max-h-[85vh] overflow-y-auto;
+}
+
+.dialog-form {
+	@apply space-y-5;
+}
+
+/* Seção com título separador */
+.dialog-section {
+	@apply space-y-3;
+}
+
+.dialog-section__title {
+	@apply text-xs font-semibold text-muted-foreground uppercase tracking-wider;
+}
+
+.dialog-section__fields {
+	@apply space-y-3;
+}
+
+/* Empty state sem culturas */
+.dialog-empty-culturas {
+	@apply flex flex-col items-center gap-3 py-6 px-4 rounded-lg border border-dashed border-border text-center;
+}
+
+.dialog-empty-culturas__icon {
+	@apply h-8 w-8 text-muted-foreground/50;
+}
+
+.dialog-empty-culturas__title {
+	@apply text-sm font-medium text-foreground;
+}
+
+.dialog-empty-culturas__sub {
+	@apply text-xs text-muted-foreground;
+}
+
+.dialog-empty-culturas__link {
+	@apply text-xs font-semibold text-primary hover:underline;
+}
+
+/* Cultura option no select */
+.dialog-cultura-option {
+	@apply flex items-center gap-2;
+}
+
+.dialog-cultura-option__dot {
+	@apply h-3 w-3 rounded-full shrink-0;
+}
+
+/* Grid 2 colunas */
+.dialog-grid-2 {
+	@apply grid grid-cols-2 gap-3;
+}
+
+/* Loading */
+.dialog-loading {
+	@apply flex items-center gap-2 text-sm text-muted-foreground py-2;
+}
+
+.dialog-loading__spinner {
+	@apply animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full shrink-0;
+}
