@@ -99,5 +99,5 @@
 
 /* List wrapper */
 .list-space {
-	@apply space-y-3;
+	@apply space-y-3 flex flex-wrap items-center justify-start gap-6;
 }

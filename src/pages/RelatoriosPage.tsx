@@ -2,13 +2,43 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, SprayCan, CheckCircle, Clock, BarChart3, TrendingUp } from "lucide-react";
-import { getPulverizacoes, getCulturas, type Pulverizacao, type Cultura } from "@/lib/db";
-import { format, parseISO, isWithinInterval, startOfMonth, endOfMonth } from "date-fns";
+import {
+	CalendarIcon,
+	SprayCan,
+	CheckCircle,
+	Clock,
+	BarChart3,
+	TrendingUp,
+} from "lucide-react";
+import {
+	getPulverizacoes,
+	getCulturas,
+	type Pulverizacao,
+	type Cultura,
+} from "@/lib/db";
+import {
+	format,
+	parseISO,
+	isWithinInterval,
+	startOfMonth,
+	endOfMonth,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import {
+	BarChart,
+	Bar,
+	XAxis,
+	YAxis,
+	Tooltip,
+	ResponsiveContainer,
+	Cell,
+} from "recharts";
 import { toast } from "sonner";
 import "../styles/pages.css";
 import "../styles/RelatoriosPage.css";
@@ -22,7 +52,10 @@ export default function RelatoriosPage() {
 
 	const load = useCallback(async () => {
 		try {
-			const [p, c] = await Promise.all([getPulverizacoes(), getCulturas()]);
+			const [p, c] = await Promise.all([
+				getPulverizacoes(),
+				getCulturas(),
+			]);
 			setPulverizacoes(p);
 			setCulturas(c);
 		} catch {
@@ -32,7 +65,9 @@ export default function RelatoriosPage() {
 		}
 	}, []);
 
-	useEffect(() => { load(); }, [load]);
+	useEffect(() => {
+		load();
+	}, [load]);
 
 	const filtered = useMemo(() => {
 		return pulverizacoes.filter((i) => {
@@ -44,15 +79,20 @@ export default function RelatoriosPage() {
 	const total = filtered.length;
 	const concluidas = filtered.filter((i) => i.concluida).length;
 	const pendentes = total - concluidas;
-	const taxaConclusao = total > 0 ? Math.round((concluidas / total) * 100) : 0;
+	const taxaConclusao =
+		total > 0 ? Math.round((concluidas / total) * 100) : 0;
 
 	const porCultura = useMemo(() => {
-		const map = new Map<string, { total: number; concluidas: number; nome: string; cor: string }>();
+		const map = new Map<
+			string,
+			{ total: number; concluidas: number; nome: string; cor: string }
+		>();
 		filtered.forEach((i) => {
 			const c = culturas.find((c) => c.id === i.cultura_id);
 			const nome = c?.nome || "Desconhecida";
 			const cor = c?.cor || "#2E7D32";
-			if (!map.has(i.cultura_id)) map.set(i.cultura_id, { total: 0, concluidas: 0, nome, cor });
+			if (!map.has(i.cultura_id))
+				map.set(i.cultura_id, { total: 0, concluidas: 0, nome, cor });
 			const entry = map.get(i.cultura_id)!;
 			entry.total++;
 			if (i.concluida) entry.concluidas++;
@@ -60,10 +100,19 @@ export default function RelatoriosPage() {
 		return Array.from(map.values()).sort((a, b) => b.total - a.total);
 	}, [filtered, culturas]);
 
-	const barData = porCultura.map((c) => ({ nome: c.nome, Total: c.total, Concluídas: c.concluidas, cor: c.cor }));
+	const barData = porCultura.map((c) => ({
+		nome: c.nome,
+		Total: c.total,
+		Concluídas: c.concluidas,
+		cor: c.cor,
+	}));
 
 	if (loading) {
-		return <div className="page-loading"><div className="page-loading__spinner" /></div>;
+		return (
+			<div className="page-loading">
+				<div className="page-loading__spinner" />
+			</div>
+		);
 	}
 
 	return (
@@ -72,21 +121,51 @@ export default function RelatoriosPage() {
 			<div className="relatorio-hero">
 				<div>
 					<h2 className="relatorio-hero__title">Relatórios</h2>
-					<p className="relatorio-hero__subtitle">Visão geral das operações agrícolas</p>
+					<p className="relatorio-hero__subtitle">
+						Visão geral das operações agrícolas
+					</p>
 				</div>
 				<div className="relatorio-hero__pickers">
-					<DatePicker label="De" date={startDate} onSelect={setStartDate} />
+					<DatePicker
+						label="De"
+						date={startDate}
+						onSelect={setStartDate}
+					/>
 					<span className="relatorio-hero__arrow">→</span>
-					<DatePicker label="Até" date={endDate} onSelect={setEndDate} />
+					<DatePicker
+						label="Até"
+						date={endDate}
+						onSelect={setEndDate}
+					/>
 				</div>
 			</div>
 
 			{/* KPIs */}
 			<div className="stat-grid">
-				<StatCard icon={SprayCan} label="Pulverizações" value={total} color="primary" />
-				<StatCard icon={CheckCircle} label="Concluídas" value={concluidas} color="success" />
-				<StatCard icon={Clock} label="Pendentes" value={pendentes} color="warning" />
-				<StatCard icon={TrendingUp} label="Conclusão" value={`${taxaConclusao}%`} color="info" />
+				<StatCard
+					icon={SprayCan}
+					label="Pulverizações"
+					value={total}
+					color="primary"
+				/>
+				<StatCard
+					icon={CheckCircle}
+					label="Concluídas"
+					value={concluidas}
+					color="success"
+				/>
+				<StatCard
+					icon={Clock}
+					label="Pendentes"
+					value={pendentes}
+					color="warning"
+				/>
+				<StatCard
+					icon={TrendingUp}
+					label="Conclusão"
+					value={`${taxaConclusao}%`}
+					color="info"
+				/>
 			</div>
 
 			{total === 0 ? (
@@ -95,8 +174,13 @@ export default function RelatoriosPage() {
 						<div className="empty-state__icon-wrap">
 							<BarChart3 className="empty-state__icon" />
 						</div>
-						<p className="empty-state__title">Nenhum dado encontrado</p>
-						<p className="empty-state__sub">Não existem pulverizações registradas para o período selecionado.</p>
+						<p className="empty-state__title">
+							Nenhum dado encontrado
+						</p>
+						<p className="empty-state__sub">
+							Não existem pulverizações registradas para o período
+							selecionado.
+						</p>
 					</CardContent>
 				</Card>
 			) : (
@@ -104,18 +188,41 @@ export default function RelatoriosPage() {
 					{/* Bar Chart principal */}
 					<Card className="rounded-2xl">
 						<CardHeader className="pb-2">
-							<CardTitle className="text-base font-semibold">Pulverizações por Cultura</CardTitle>
+							<CardTitle className="text-base font-semibold">
+								Pulverizações por Cultura
+							</CardTitle>
 						</CardHeader>
 						<CardContent className="chart-main">
 							<ResponsiveContainer width="100%" height="100%">
-								<BarChart data={barData} margin={{ top: 5, right: 10, bottom: 5, left: -15 }}>
-									<XAxis dataKey="nome" tick={{ fontSize: 12 }} />
-									<YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+								<BarChart
+									data={barData}
+									margin={{
+										top: 5,
+										right: 10,
+										bottom: 5,
+										left: -15,
+									}}
+								>
+									<XAxis
+										dataKey="nome"
+										tick={{ fontSize: 12 }}
+									/>
+									<YAxis
+										allowDecimals={false}
+										tick={{ fontSize: 12 }}
+									/>
 									<Tooltip />
 									<Bar dataKey="Total" radius={[6, 6, 0, 0]}>
-										{barData.map((entry, idx) => <Cell key={idx} fill={entry.cor} />)}
+										{barData.map((entry, idx) => (
+											<Cell key={idx} fill={entry.cor} />
+										))}
 									</Bar>
-									<Bar dataKey="Concluídas" radius={[6, 6, 0, 0]} fill="hsl(142, 71%, 45%)" opacity={0.7} />
+									<Bar
+										dataKey="Concluídas"
+										radius={[6, 6, 0, 0]}
+										fill="hsl(142, 71%, 45%)"
+										opacity={0.7}
+									/>
 								</BarChart>
 							</ResponsiveContainer>
 						</CardContent>
@@ -124,29 +231,53 @@ export default function RelatoriosPage() {
 					{/* Ranking de Culturas */}
 					<Card className="rounded-2xl">
 						<CardHeader className="pb-2">
-							<CardTitle className="text-base font-semibold">Ranking de Culturas</CardTitle>
+							<CardTitle className="text-base font-semibold">
+								Ranking de Culturas
+							</CardTitle>
 						</CardHeader>
 						<CardContent className="space-y-4">
 							{porCultura.map((c, idx) => {
-								const pct = c.total > 0 ? Math.round((c.concluidas / c.total) * 100) : 0;
+								const pct =
+									c.total > 0
+										? Math.round(
+												(c.concluidas / c.total) * 100,
+											)
+										: 0;
 								return (
 									<div key={idx} className="ranking-item">
 										<div className="ranking-item__header">
-											<div className="ranking-item__avatar" style={{ backgroundColor: c.cor }}>
+											<div
+												className="ranking-item__avatar"
+												style={{
+													backgroundColor: c.cor,
+												}}
+											>
 												<SprayCan className="h-4 w-4 text-white" />
 											</div>
-											<span className="ranking-item__name">{c.nome}</span>
-											<span className="ranking-item__pct">{pct}%</span>
+											<span className="ranking-item__name">
+												{c.nome}
+											</span>
+											<span className="ranking-item__pct">
+												{pct}%
+											</span>
 										</div>
 										<div className="ranking-item__bar-track">
 											<div
 												className="ranking-item__bar-fill"
-												style={{ width: `${pct}%`, backgroundColor: c.cor }}
+												style={{
+													width: `${pct}%`,
+													backgroundColor: c.cor,
+												}}
 											/>
 										</div>
 										<div className="ranking-item__stats">
-											<span>{c.concluidas} concluídas</span>
-											<span>{c.total - c.concluidas} pendentes</span>
+											<span>
+												{c.concluidas} concluídas
+											</span>
+											<span>
+												{c.total - c.concluidas}{" "}
+												pendentes
+											</span>
 											<span>{c.total} total</span>
 										</div>
 									</div>
@@ -160,11 +291,26 @@ export default function RelatoriosPage() {
 	);
 }
 
-function StatCard({ icon: Icon, label, value, color }: { icon: React.ElementType; label: string; value: string | number; color: "primary" | "success" | "warning" | "info" }) {
+function StatCard({
+	icon: Icon,
+	label,
+	value,
+	color,
+}: {
+	icon: React.ElementType;
+	label: string;
+	value: string | number;
+	color: "primary" | "success" | "warning" | "info";
+}) {
 	return (
 		<Card className="rounded-2xl shadow-sm hover:shadow-lg transition-all">
 			<CardContent className="stat-card__content">
-				<div className={cn("stat-card__icon-wrap", `stat-card__icon-wrap--${color}`)}>
+				<div
+					className={cn(
+						"stat-card__icon-wrap",
+						`stat-card__icon-wrap--${color}`,
+					)}
+				>
 					<Icon className="h-5 w-5" />
 				</div>
 				<p className="stat-card__value">{value}</p>
@@ -174,7 +320,15 @@ function StatCard({ icon: Icon, label, value, color }: { icon: React.ElementType
 	);
 }
 
-function DatePicker({ label, date, onSelect }: { label: string; date: Date; onSelect: (d: Date) => void }) {
+function DatePicker({
+	label,
+	date,
+	onSelect,
+}: {
+	label: string;
+	date: Date;
+	onSelect: (d: Date) => void;
+}) {
 	return (
 		<Popover>
 			<PopoverTrigger asChild>

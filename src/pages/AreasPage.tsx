@@ -122,7 +122,7 @@ export default function AreasPage() {
       ) : (
         <div className="list-space">
           {areas.map(area => (
-            <Card key={area.id}>
+            <Card key={area.id} className="min-w-[25vw]">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="area-avatar">
