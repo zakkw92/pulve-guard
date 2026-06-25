@@ -1,110 +1,128 @@
-/* Period picker */
-.periodo__content {
-	@apply p-4;
+/* Hero */
+.relatorio-hero {
+	@apply rounded-2xl p-6
+	bg-gradient-to-r from-green-900 to-green-700
+	text-white
+	flex flex-col gap-4 min-w-[75vw];
 }
 
-.periodo__label {
-	@apply text-sm font-semibold text-foreground mb-3;
+.relatorio-hero__title {
+	@apply text-2xl font-bold leading-none;
 }
 
-.periodo__pickers {
-	@apply flex gap-2 items-center flex-wrap;
+.relatorio-hero__subtitle {
+	@apply text-sm text-white/60 mt-1;
 }
 
-/* Stat cards grid */
+.relatorio-hero__pickers {
+	@apply flex items-center gap-2 flex-wrap;
+}
+
+.relatorio-hero__arrow {
+	@apply text-white/50 text-lg;
+}
+
+/* Stat grid */
 .stat-grid {
-	@apply grid grid-cols-2 gap-3;
+	@apply grid grid-cols-2 gap-3 min-w-[75vw];
 }
 
-/* StatCard */
 .stat-card__content {
-	@apply p-4 flex items-center gap-3;
+	@apply p-6 flex flex-col items-start gap-3;
 }
 
-.stat-card__label {
-	@apply text-xs text-muted-foreground;
+.stat-card__icon-wrap {
+	@apply h-10 w-10 mt-3 rounded-xl flex items-center justify-center;
+}
+
+.stat-card__icon-wrap--primary {
+	@apply bg-primary/10 text-primary;
+}
+
+.stat-card__icon-wrap--success {
+	@apply bg-green-500/10 text-green-600;
+}
+
+.stat-card__icon-wrap--warning {
+	@apply bg-yellow-500/10 text-yellow-600;
+}
+
+.stat-card__icon-wrap--info {
+	@apply bg-blue-500/10 text-blue-600;
 }
 
 .stat-card__value {
-	@apply text-xl font-bold text-foreground;
+	@apply text-2xl font-bold text-foreground leading-none;
 }
 
-/* Chart cards */
-.chart-card__content {
-	@apply h-56;
+.stat-card__label {
+	@apply text-xs text-muted-foreground font-medium;
 }
 
-.chart-card__content--flex {
-	@apply h-56 flex items-center;
+/* Bar chart principal */
+.chart-main {
+	@apply h-[300px];
 }
 
-/* Pie legend */
-.pie-legend {
-	@apply flex-1 space-y-1.5;
+/* Empty state */
+.empty-state {
+	@apply flex flex-col items-center justify-center gap-3 py-16 text-center min-h-[300px] min-w-[75vw];
 }
 
-.pie-legend__item {
-	@apply flex items-center gap-2 text-xs;
+.empty-state__icon-wrap {
+	@apply h-16 w-16 rounded-2xl bg-muted flex items-center justify-center;
 }
 
-.pie-legend__dot {
-	@apply h-3 w-3 rounded-full shrink-0;
+.empty-state__icon {
+	@apply h-8 w-8 text-muted-foreground;
 }
 
-.pie-legend__name {
-	@apply text-foreground truncate;
+.empty-state__title {
+	@apply text-base font-semibold text-foreground;
 }
 
-.pie-legend__value {
-	@apply text-muted-foreground ml-auto;
+.empty-state__sub {
+	@apply text-sm text-muted-foreground max-w-xs;
 }
 
-/* Detail table */
-.detail-table {
-	@apply divide-y divide-border;
+/* Ranking */
+.ranking-item {
+	@apply flex flex-col gap-1.5;
 }
 
-.detail-table__row {
-	@apply flex items-center gap-3 px-4 py-3;
+.ranking-item__header {
+	@apply flex items-center gap-2;
 }
 
-.detail-table__avatar {
-	@apply h-8 w-8 rounded-full shrink-0 flex items-center justify-center;
+.ranking-item__avatar {
+	@apply h-7 w-7 rounded-lg flex items-center justify-center shrink-0;
 }
 
-.detail-table__avatar-icon {
-	@apply h-4 w-4 text-primary-foreground;
+.ranking-item__name {
+	@apply text-sm font-semibold text-foreground flex-1;
 }
 
-.detail-table__body {
-	@apply flex-1 min-w-0;
+.ranking-item__pct {
+	@apply text-sm font-bold text-foreground;
 }
 
-.detail-table__name {
-	@apply text-sm font-semibold text-foreground;
+.ranking-item__bar-track {
+	@apply h-2 w-full rounded-full bg-muted overflow-hidden;
 }
 
-.detail-table__sub {
-	@apply text-xs text-muted-foreground;
+.ranking-item__bar-fill {
+	@apply h-full rounded-full transition-all duration-500;
 }
 
-.detail-table__count {
-	@apply text-right;
-}
-
-.detail-table__count-value {
-	@apply text-lg font-bold text-foreground;
+.ranking-item__stats {
+	@apply flex gap-3 text-xs text-muted-foreground;
 }
 
 /* DatePicker button */
 .date-picker-btn {
-	@apply justify-start text-left font-normal gap-2 flex-1 min-w-[140px];
-}
-
-.date-picker-btn__icon {
-	@apply h-4 w-4;
+	@apply justify-start text-left font-normal gap-2 bg-white/10 border-white/20 text-black hover:bg-white/20 hover:text-white flex-1 min-w-[140px];
 }
 
 .date-picker-btn__label {
-	@apply text-xs text-muted-foreground;
+	@apply text-xs text-black;
 }
