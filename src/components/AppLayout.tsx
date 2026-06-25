@@ -19,12 +19,27 @@ export default function AppLayout() {
 
   return (
     <div className="box_main">
-      <header className="gradient-header box_header">
-        <SprayCan className="header-icon" />
-        <h1 className="header-title">Pulve Guard</h1>
-        <Button variant="ghost" size="icon" onClick={signOut} className="header-logout">
-          <LogOut className="header-icon" />
-        </Button>
+      <header className="box_header">
+        <div className="header-brand">
+          <div className="header-logo">
+            <SprayCan className="header-logo-icon" />
+          </div>
+          <div>
+            <h1 className="header-title">Pulve Guard</h1>
+            <p className="header-subtitle">Monitoramento e controle de pulverização</p>
+          </div>
+        </div>
+
+        <div className="header-actions">
+          <div className="header-status">
+            <span className="status-dot" />
+            Online
+          </div>
+
+          <Button variant="ghost" size="icon" onClick={signOut} className="header-logout">
+            <LogOut className="h-5 w-5" />
+          </Button>
+        </div>
       </header>
 
       <main>
