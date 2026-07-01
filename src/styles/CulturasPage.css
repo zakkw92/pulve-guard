@@ -1,3 +1,97 @@
+/* Hero */
+.culturas-hero {
+	@apply rounded-2xl p-6
+	bg-gradient-to-r from-green-900 to-green-700
+	text-white
+	flex items-center justify-between;
+}
+
+.culturas-hero__title {
+	@apply text-2xl font-bold leading-none;
+}
+
+.culturas-hero__subtitle {
+	@apply text-sm text-white/60 mt-1;
+}
+
+.culturas-hero__btn {
+	@apply bg-white/15 hover:bg-white/25 text-white border-0 gap-2 transition-all;
+}
+
+/* Grid de cards */
+.culturas-grid {
+	@apply grid grid-cols-2 gap-4;
+}
+
+/* Card de cultura */
+
+.cultura-card {
+	@apply rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all;
+}
+
+.cultura-card__bar {
+	@apply h-2 w-full;
+}
+
+.cultura-card__content {
+	@apply p-4 flex flex-col items-start gap-3 mt-3;
+}
+
+.cultura-card__avatar {
+	@apply h-12 w-12 rounded-xl flex items-center justify-center shadow-sm;
+}
+
+.cultura-card__name {
+	@apply text-base font-bold text-foreground flex-1 leading-tight;
+}
+
+.cultura-card__delete {
+	@apply self-end text-muted-foreground/30 hover:text-destructive transition-colors;
+}
+
+/* Empty state */
+.culturas-empty {
+	@apply flex flex-col items-center justify-center gap-3 py-16 text-center min-h-[400px];
+}
+
+.culturas-empty__icon-wrap {
+	@apply h-16 w-16 rounded-2xl bg-muted flex items-center justify-center;
+}
+
+.culturas-empty__icon {
+	@apply h-8 w-8 text-muted-foreground;
+}
+
+.culturas-empty__title {
+	@apply text-base font-semibold text-foreground;
+}
+
+.culturas-empty__sub {
+	@apply text-sm text-muted-foreground max-w-xs;
+}
+
+/* Preview no dialog */
+.cultura-preview {
+	@apply rounded-xl border border-border overflow-hidden;
+}
+
+.cultura-preview__bar {
+	@apply h-2 w-full transition-colors duration-200;
+}
+
+.cultura-preview__body {
+	@apply p-4 flex items-center gap-3;
+}
+
+.cultura-preview__avatar {
+	@apply h-10 w-10 rounded-xl flex items-center justify-center transition-colors duration-200;
+}
+
+.cultura-preview__name {
+	@apply font-semibold text-foreground;
+}
+
+/* Color picker */
 .cor-picker {
 	@apply flex flex-wrap gap-2 mt-2;
 }
@@ -11,5 +105,5 @@
 }
 
 .cor-picker__option--unselected {
-	@apply border-transparent;
+	@apply border-transparent hover:scale-105;
 }
