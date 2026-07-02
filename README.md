@@ -29,3 +29,4 @@ git clone https://github.com/zakkw92/pulve-guard.git
 cd pulve-guard
 npm install
 npm run dev
+.
