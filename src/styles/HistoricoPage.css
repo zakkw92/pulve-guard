@@ -1,0 +1,129 @@
+/* Hero */
+.historico-hero {
+	@apply rounded-2xl p-6
+	bg-gradient-to-r from-green-900 to-green-700
+	text-white
+	flex items-start justify-between gap-4;
+}
+
+.historico-hero__title {
+	@apply text-2xl font-bold leading-none;
+}
+
+.historico-hero__subtitle {
+	@apply text-sm text-white/60 mt-1 flex items-center gap-2;
+}
+
+.historico-hero__badge {
+	@apply bg-yellow-400/20 text-yellow-300 text-xs font-semibold px-2 py-0.5 rounded-full;
+}
+
+/* Filtros */
+.historico-filtros {
+	@apply flex gap-1.5 shrink-0;
+}
+
+.historico-filtro {
+	@apply px-3 py-1.5 rounded-full text-xs font-semibold
+	text-white/60 hover:text-white hover:bg-white/10 transition-all;
+}
+
+.historico-filtro--active {
+	@apply bg-white/20 text-white;
+}
+
+/* Card */
+.historico-card {
+	@apply rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex;
+}
+
+.historico-card--done {
+	@apply opacity-75;
+}
+
+.historico-card__border {
+	@apply w-1 shrink-0;
+}
+
+.historico-card__content {
+	@apply p-4 flex flex-col gap-2 flex-1;
+}
+
+.historico-card__top {
+	@apply flex items-start gap-3;
+}
+
+.historico-card__avatar {
+	@apply h-9 w-9 rounded-xl flex items-center justify-center shrink-0;
+}
+
+.historico-card__info {
+	@apply flex-1 min-w-0;
+}
+
+.historico-card__nome {
+	@apply text-sm font-bold text-foreground leading-none;
+}
+
+.historico-card__produto {
+	@apply text-xs text-muted-foreground mt-0.5;
+}
+
+.historico-card__status {
+	@apply text-xs font-semibold px-2.5 py-1 rounded-full shrink-0;
+}
+
+.historico-card__status--done {
+	@apply bg-green-500/10 text-green-600;
+}
+
+.historico-card__status--pending {
+	@apply bg-yellow-500/10 text-yellow-600;
+}
+
+.historico-card__meta {
+	@apply flex flex-wrap gap-1.5 text-xs text-muted-foreground;
+}
+
+.historico-card__obs {
+	@apply text-xs text-muted-foreground italic border-l-2 border-border pl-2;
+}
+
+/* Ações */
+.historico-card__actions {
+	@apply flex items-center justify-between mt-1 pt-2 border-t border-border;
+}
+
+.historico-card__toggle {
+	@apply flex items-center gap-1.5 text-xs text-muted-foreground
+	hover:text-foreground transition-colors font-medium;
+}
+
+.historico-card__toggle--done {
+	@apply text-green-600 hover:text-green-700;
+}
+
+.historico-card__delete {
+	@apply h-7 w-7 text-muted-foreground/40 hover:text-destructive transition-colors;
+}
+
+/* Empty state */
+.historico-empty {
+	@apply flex flex-col items-center justify-center gap-3 text-center min-h-[400px];
+}
+
+.historico-empty__icon-wrap {
+	@apply h-16 w-16 rounded-2xl bg-muted flex items-center justify-center;
+}
+
+.historico-empty__icon {
+	@apply h-8 w-8 text-muted-foreground;
+}
+
+.historico-empty__title {
+	@apply text-base font-semibold text-foreground;
+}
+
+.historico-empty__sub {
+	@apply text-sm text-muted-foreground max-w-xs;
+}
