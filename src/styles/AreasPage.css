@@ -1,63 +1,124 @@
-/* Area item */
-.area-avatar {
-	@apply h-10 w-10 rounded-full bg-primary flex items-center justify-center shrink-0;
+/* Hero */
+.areas-hero {
+	@apply rounded-2xl p-6
+	bg-gradient-to-r from-green-900 to-green-700
+	text-white
+	flex items-center justify-between;
 }
 
-.area-info {
-	@apply flex-1 text-left;
+.areas-hero__title {
+	@apply text-2xl font-bold leading-none;
 }
 
-.area-info__name {
-	@apply font-semibold text-foreground;
+.areas-hero__subtitle {
+	@apply text-sm text-white/60 mt-1;
 }
 
-.area-info__sub {
-	@apply text-xs text-muted-foreground;
+.areas-hero__btn {
+	@apply bg-white/15 hover:bg-white/25 text-white border-0 gap-2 transition-all;
 }
 
-.area-chevron {
-	@apply h-4 w-4 text-muted-foreground;
+/* Card de área */
+.area-card {
+	@apply rounded-2xl shadow-sm hover:shadow-md transition-all;
+}
+
+.area-card__content {
+	@apply p-4 flex flex-col gap-0 mt-5;
+}
+
+.area-card__header {
+	@apply flex items-center gap-3 w-full text-left;
+}
+
+.area-card__avatar {
+	@apply h-11 w-11 rounded-xl bg-primary flex items-center justify-center shrink-0;
+}
+
+.area-card__info {
+	@apply flex-1 min-w-0;
+}
+
+.area-card__name {
+	@apply font-bold text-foreground leading-none;
+}
+
+.area-card__sub {
+	@apply text-xs text-muted-foreground mt-0.5;
+}
+
+.area-card__actions {
+	@apply flex items-center gap-1 shrink-0;
+}
+
+.area-card__delete {
+	@apply text-muted-foreground/30 hover:text-destructive transition-colors p-1;
 }
 
 /* Culturas vinculadas */
-
-.area-cultura-item {
-	@apply flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2;
+.area-culturas {
+	@apply mt-4 pt-4 border-t border-border flex flex-col gap-2;
 }
 
-.area-cultura-item__dot {
-	@apply h-6 w-6 rounded-full shrink-0;
+.area-culturas__empty {
+	@apply text-xs text-muted-foreground text-center py-2;
+}
+
+.area-culturas__footer {
+	@apply flex items-center justify-between mt-1;
+}
+
+.area-cultura-item {
+	@apply flex items-center gap-2.5 bg-muted/50 rounded-xl px-3 py-2.5;
+}
+
+.area-cultura-item__avatar {
+	@apply h-7 w-7 rounded-lg flex items-center justify-center shrink-0;
 }
 
 .area-cultura-item__name {
-	@apply flex-1 text-sm text-foreground;
+	@apply flex-1 text-sm font-medium text-foreground;
 }
 
 .area-cultura-item__year {
-	@apply text-xs text-muted-foreground;
+	@apply text-xs text-muted-foreground font-semibold tabular-nums;
 }
 
-.area-cultura-item__btn {
-	@apply h-7 w-7;
+.area-cultura-item__delete {
+	@apply text-muted-foreground/30 hover:text-destructive transition-colors;
 }
 
-.area-cultura-item__trash {
-	@apply h-3 w-3 text-destructive;
-}
-
+/* Botão vincular */
 .area-vincular-btn {
-	@apply gap-1 w-full;
+	@apply gap-1.5 text-primary hover:text-primary;
 }
 
-.area-vincular-btn__icon {
-	@apply h-3 w-3;
-}
-
-/* Vincular dialog - cultura option */
+/* Vincular dialog */
 .cultura-option {
 	@apply flex items-center gap-2;
 }
 
 .cultura-option__dot {
-	@apply h-3 w-3 rounded-full;
+	@apply h-3 w-3 rounded-full shrink-0;
+}
+
+/* Empty state */
+.areas-empty {
+	@apply flex flex-col items-center justify-center gap-3 text-center min-h-[400px];
+}
+
+.areas-empty__icon-wrap {
+	@apply h-16 w-16 rounded-2xl bg-muted flex items-center justify-center;
+}
+
+.areas-empty__icon {
+	@apply h-8 w-8 text-muted-foreground;
+}
+
+.areas-empty__title {
+	@apply text-base font-semibold text-foreground;
+}
+
+.areas-empty__sub {
+	@apply text-sm text-muted-foreground max-w-xs;
 }
