@@ -162,7 +162,7 @@
 
 /* Empty state */
 .cal-empty {
-	@apply flex flex-col items-center justify-center gap-3 text-center py-12;
+	@apply flex flex-col items-center justify-center gap-3 text-center p-3 min-h-[30vh];
 }
 
 .cal-empty__icon-wrap {
