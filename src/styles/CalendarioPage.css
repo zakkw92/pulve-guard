@@ -1,10 +1,8 @@
-/* Notification banner */
-.notif-banner__content {
-	@apply p-3 flex items-center gap-3;
-}
-
-.notif-banner__icon {
-	@apply h-5 w-5 text-info shrink-0;
+/* Banner de notificação */
+.notif-banner {
+	@apply rounded-2xl px-4 py-3
+	bg-gradient-to-r from-blue-900 to-blue-700
+	text-white flex items-center gap-3;
 }
 
 .notif-banner__body {
@@ -12,19 +10,22 @@
 }
 
 .notif-banner__title {
-	@apply text-sm font-medium text-foreground;
+	@apply text-sm font-semibold leading-none;
 }
 
 .notif-banner__sub {
-	@apply text-xs text-muted-foreground;
+	@apply text-xs text-white/60 mt-0.5;
+}
+
+.notif-banner__btn {
+	@apply bg-white/15 hover:bg-white/25 text-white border-0 shrink-0;
 }
 
 .notif-granted {
-	@apply flex flex-row items-center justify-start gap-2 text-xs text-success;
-}
-
-.notif-granted__icon {
-	@apply h-8 w-8 font-bold text-white mt-10;
+	@apply rounded-2xl px-4 py-2.5
+	bg-green-800/40 border border-green-700/30
+	text-green-400 text-sm font-semibold
+	flex items-center gap-2;
 }
 
 /* Calendar legend */
@@ -33,39 +34,149 @@
 }
 
 .calendar-legend__item {
-	@apply flex items-center gap-1;
+	@apply flex items-center gap-1.5;
 }
 
 .calendar-legend__dot--warning {
-	@apply h-3 w-3 rounded bg-warning/30 inline-block;
+	@apply h-2.5 w-2.5 rounded-full bg-warning/50 inline-block;
 }
 
 .calendar-legend__dot--success {
-	@apply h-3 w-3 rounded bg-success/30 inline-block;
+	@apply h-2.5 w-2.5 rounded-full bg-success/50 inline-block;
 }
 
-/* Layout responsivo */
+/* Layout */
 .calendario-layout {
-	@apply flex flex-col gap-6 md:flex-row md:items-stretch;
+	@apply flex flex-col gap-4 md:flex-row md:items-start;
 }
 
 .calendario-layout__calendar {
-	@apply w-full md:w-auto md:shrink-0 md:min-h-[520px];
-}
-
-.calendario-layout__calendar > * {
-	@apply h-full flex flex-col items-center justify-center;
+	@apply w-full md:w-auto md:shrink-0;
 }
 
 .calendario-layout__list {
-	@apply flex-1 flex flex-col gap-4 md:overflow-y-auto md:min-h-[520px] md:max-h-[520px];
+	@apply flex-1 flex flex-col gap-3;
 }
 
-.calendario-layout__list > :last-child {
-	@apply flex-1;
+/* Header do dia */
+.dia-header {
+	@apply rounded-2xl px-5 py-4
+	bg-gradient-to-r from-green-900 to-green-700
+	text-white flex items-center justify-between;
 }
 
-/* Produto tag (inline no item) */
-.produto-tag {
-	@apply text-xs bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded;
+.dia-header__date {
+	@apply text-lg font-bold leading-none capitalize;
+}
+
+.dia-header__sub {
+	@apply text-sm text-white/60 mt-1 flex items-center gap-2;
+}
+
+.dia-header__badge {
+	@apply bg-yellow-400/20 text-yellow-300 text-xs font-semibold px-2 py-0.5 rounded-full;
+}
+
+.dia-header__btn {
+	@apply bg-white/15 hover:bg-white/25 text-white border-0 gap-1.5 transition-all;
+}
+
+/* Card de pulverização */
+.cal-card {
+	@apply rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex p-3;
+}
+
+.cal-card--done {
+	@apply opacity-70;
+}
+
+.cal-card__border {
+	@apply w-1 shrink-0;
+}
+
+.cal-card__content {
+	@apply p-4 flex flex-col gap-2 flex-1;
+}
+
+.cal-card__top {
+	@apply flex items-start gap-3;
+}
+
+.cal-card__avatar {
+	@apply h-9 w-9 rounded-xl flex items-center justify-center shrink-0;
+}
+
+.cal-card__info {
+	@apply flex-1 min-w-0;
+}
+
+.cal-card__nome {
+	@apply text-sm font-bold text-foreground leading-none;
+}
+
+.cal-card__produto {
+	@apply text-xs text-muted-foreground mt-0.5;
+}
+
+.cal-card__horario {
+	@apply text-sm font-bold text-foreground tabular-nums shrink-0;
+}
+
+.cal-card__meta {
+	@apply flex flex-wrap gap-2 text-xs text-muted-foreground;
+}
+
+.cal-card__obs {
+	@apply text-xs text-muted-foreground italic border-l-2 border-border pl-2;
+}
+
+/* Ações */
+.cal-card__actions {
+	@apply flex items-center gap-2 mt-1 pt-2 border-t border-border;
+}
+
+.cal-card__toggle {
+	@apply flex items-center gap-1.5 text-xs text-muted-foreground
+	hover:text-foreground transition-colors font-medium flex-1;
+}
+
+.cal-card__toggle--done {
+	@apply text-green-600 hover:text-green-700;
+}
+
+.cal-card__status {
+	@apply text-xs font-semibold px-2.5 py-1 rounded-full shrink-0;
+}
+
+.cal-card__status--done {
+	@apply bg-green-500/10 text-green-600;
+}
+
+.cal-card__status--pending {
+	@apply bg-yellow-500/10 text-yellow-600;
+}
+
+.cal-card__delete {
+	@apply h-7 w-7 text-muted-foreground/40 hover:text-destructive transition-colors shrink-0;
+}
+
+/* Empty state */
+.cal-empty {
+	@apply flex flex-col items-center justify-center gap-3 text-center py-12;
+}
+
+.cal-empty__icon-wrap {
+	@apply h-14 w-14 rounded-2xl bg-muted flex items-center justify-center;
+}
+
+.cal-empty__icon {
+	@apply h-7 w-7 text-muted-foreground;
+}
+
+.cal-empty__title {
+	@apply text-base font-semibold text-foreground;
+}
+
+.cal-empty__sub {
+	@apply text-sm text-muted-foreground max-w-xs;
 }
