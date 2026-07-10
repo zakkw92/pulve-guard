@@ -2,6 +2,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, Leaf, ListChecks, SprayCan, BarChart3, LogOut, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth.hook";
+import { useDynamicBackground } from "@/hooks/use-dynamic-background.hook";
 import "@/styles/AppLayout.css";
 
 const tabs = [
@@ -16,6 +17,7 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { signOut } = useAuth();
+  useDynamicBackground();
 
   return (
     <div className="box_main">
