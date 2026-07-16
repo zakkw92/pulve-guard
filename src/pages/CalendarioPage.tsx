@@ -32,7 +32,9 @@ export default function CalendarioPage() {
 	const [dialogOpen, setDialogOpen] = useState(false);
 	const [pulverizacoes, setPulverizacoes] = useState<Pulverizacao[]>([]);
 	const [culturas, setCulturas] = useState<Cultura[]>([]);
-	const [notifPermission, setNotifPermission] = useState<string>(getNotificationPermission());
+	const [notifPermission, setNotifPermission] = useState<string>(
+		getNotificationPermission(),
+	);
 	const [loading, setLoading] = useState(true);
 	const bellRef = useRef<BellIconHandle>(null);
 	const bellGrantedRef = useRef<BellIconHandle>(null);
@@ -47,7 +49,10 @@ export default function CalendarioPage() {
 
 	const loadData = useCallback(async () => {
 		try {
-			const [p, c] = await Promise.all([getPulverizacoes(), getCulturas()]);
+			const [p, c] = await Promise.all([
+				getPulverizacoes(),
+				getCulturas(),
+			]);
 			setPulverizacoes(p);
 			setCulturas(c);
 		} catch {
@@ -57,14 +62,17 @@ export default function CalendarioPage() {
 		}
 	}, []);
 
-	useEffect(() => { loadData(); }, [loadData]);
+	useEffect(() => {
+		loadData();
+	}, [loadData]);
 
 	const dateStr = format(selectedDate, "yyyy-MM-dd");
 	const doDia = pulverizacoes.filter((i) => i.data === dateStr);
 
 	const datesMap = new Map<string, { total: number; pendentes: number }>();
 	pulverizacoes.forEach((i) => {
-		if (!datesMap.has(i.data)) datesMap.set(i.data, { total: 0, pendentes: 0 });
+		if (!datesMap.has(i.data))
+			datesMap.set(i.data, { total: 0, pendentes: 0 });
 		const entry = datesMap.get(i.data)!;
 		entry.total++;
 		if (!i.concluida) entry.pendentes++;
@@ -114,28 +122,52 @@ export default function CalendarioPage() {
 	};
 
 	if (loading) {
-		return <div className="page-loading"><div className="page-loading__spinner" /></div>;
+		return (
+			<div className="page-loading">
+				<div className="page-loading__spinner" />
+			</div>
+		);
 	}
 
 	return (
 		<div className="space-y-4">
 			{/* Banner notificação */}
-			{isNotificationSupported() && notifPermission !== "granted" && notifPermission !== "denied" && (
-				<div className="notif-banner">
-					<BellIcon ref={bellRef} size={20} duration={1} color="#ffffff" />
-					<div className="notif-banner__body">
-						<p className="notif-banner__title">Ativar notificações</p>
-						<p className="notif-banner__sub">Receba lembretes antes da pulverização</p>
+			{isNotificationSupported() &&
+				notifPermission !== "granted" &&
+				notifPermission !== "denied" && (
+					<div className="notif-banner">
+						<BellIcon
+							ref={bellRef}
+							size={20}
+							duration={1}
+							color="#ffffff"
+						/>
+						<div className="notif-banner__body">
+							<p className="notif-banner__title">
+								Ativar notificações
+							</p>
+							<p className="notif-banner__sub">
+								Receba lembretes antes da pulverização
+							</p>
+						</div>
+						<Button
+							size="sm"
+							className="notif-banner__btn"
+							onClick={handleRequestPermission}
+						>
+							Ativar
+						</Button>
 					</div>
-					<Button size="sm" className="notif-banner__btn" onClick={handleRequestPermission}>
-						Ativar
-					</Button>
-				</div>
-			)}
+				)}
 
 			{notifPermission === "granted" && (
 				<div className="notif-granted">
-					<BellIcon ref={bellGrantedRef} size={18} duration={1} color="#ffffff" />
+					<BellIcon
+						ref={bellGrantedRef}
+						size={18}
+						duration={1}
+						color="#ffffff"
+					/>
 					<span>Notificações ativadas</span>
 				</div>
 			)}
@@ -153,25 +185,33 @@ export default function CalendarioPage() {
 								className="w-full"
 								modifiers={{
 									hasPending: (date) => {
-										const info = datesMap.get(format(date, "yyyy-MM-dd"));
+										const info = datesMap.get(
+											format(date, "yyyy-MM-dd"),
+										);
 										return !!info && info.pendentes > 0;
 									},
 									allDone: (date) => {
-										const info = datesMap.get(format(date, "yyyy-MM-dd"));
+										const info = datesMap.get(
+											format(date, "yyyy-MM-dd"),
+										);
 										return !!info && info.pendentes === 0;
 									},
 								}}
 								modifiersClassNames={{
-									hasPending: "bg-warning/20 font-bold text-warning",
-									allDone: "bg-success/20 font-bold text-success",
+									hasPending:
+										"bg-warning/20 font-bold text-warning",
+									allDone:
+										"bg-success/20 font-bold text-success",
 								}}
 							/>
 							<div className="calendar-legend">
 								<span className="calendar-legend__item">
-									<span className="calendar-legend__dot--warning" /> Pendente
+									<span className="calendar-legend__dot--warning" />{" "}
+									Pendente
 								</span>
 								<span className="calendar-legend__item">
-									<span className="calendar-legend__dot--success" /> Concluída
+									<span className="calendar-legend__dot--success" />{" "}
+									Concluída
 								</span>
 							</div>
 						</CardContent>
@@ -184,20 +224,35 @@ export default function CalendarioPage() {
 					<div className="dia-header">
 						<div>
 							<h2 className="dia-header__date">
-								{format(selectedDate, "dd 'de' MMMM", { locale: ptBR })}
+								{format(selectedDate, "dd 'de' MMMM", {
+									locale: ptBR,
+								})}
 							</h2>
 							<p className="dia-header__sub">
 								{doDia.length === 0
 									? "Nenhuma pulverização"
 									: `${doDia.length} pulverização${doDia.length !== 1 ? "s" : ""}`}
-								{doDia.filter(i => !i.concluida).length > 0 && (
+								{doDia.filter((i) => !i.concluida).length >
+									0 && (
 									<span className="dia-header__badge">
-										{doDia.filter(i => !i.concluida).length} pendente{doDia.filter(i => !i.concluida).length !== 1 ? "s" : ""}
+										{
+											doDia.filter((i) => !i.concluida)
+												.length
+										}{" "}
+										pendente
+										{doDia.filter((i) => !i.concluida)
+											.length !== 1
+											? "s"
+											: ""}
 									</span>
 								)}
 							</p>
 						</div>
-						<Button size="sm" onClick={() => setDialogOpen(true)} className="dia-header__btn">
+						<Button
+							size="sm"
+							onClick={() => setDialogOpen(true)}
+							className="dia-header__btn"
+						>
 							<Plus className="h-4 w-4" />
 							Agendar
 						</Button>
@@ -210,9 +265,17 @@ export default function CalendarioPage() {
 								<div className="cal-empty__icon-wrap">
 									<SprayCan className="cal-empty__icon" />
 								</div>
-								<p className="cal-empty__title">Nenhuma pulverização</p>
-								<p className="cal-empty__sub">Nenhuma pulverização agendada para este dia.</p>
-								<Button size="sm" onClick={() => setDialogOpen(true)} className="gap-2 mt-1">
+								<p className="cal-empty__title">
+									Nenhuma pulverização
+								</p>
+								<p className="cal-empty__sub">
+									Nenhuma pulverização agendada para este dia.
+								</p>
+								<Button
+									size="sm"
+									onClick={() => setDialogOpen(true)}
+									className="gap-2 mt-1"
+								>
 									<Plus className="h-4 w-4" />
 									Agendar
 								</Button>
@@ -220,52 +283,112 @@ export default function CalendarioPage() {
 						</Card>
 					) : (
 						<div className="space-y-3 p-3">
-							{doDia.sort((a, b) => a.horario.localeCompare(b.horario)).map((irr) => {
-								const cultura = getCultura(irr.cultura_id);
-								const cor = cultura?.cor || "hsl(var(--primary))";
-								return (
-									<Card key={irr.id} className={`cal-card ${irr.concluida ? "cal-card--done" : ""}`}>
-										<div className="cal-card__border" style={{ backgroundColor: cor }} />
-										<CardContent className="cal-card__content">
-											<div className="cal-card__top">
-												<div className="cal-card__avatar" style={{ backgroundColor: cor }}>
-													<SprayCan className="h-4 w-4 text-white" />
+							{doDia
+								.sort((a, b) =>
+									a.horario.localeCompare(b.horario),
+								)
+								.map((irr) => {
+									const cultura = getCultura(irr.cultura_id);
+									const cor =
+										cultura?.cor || "hsl(var(--primary))";
+									return (
+										<Card
+											key={irr.id}
+											className={`cal-card ${irr.concluida ? "cal-card--done" : ""}`}
+										>
+											<div
+												className="cal-card__border"
+												style={{ backgroundColor: cor }}
+											/>
+											<CardContent className="cal-card__content">
+												<div className="cal-card__top">
+													<div
+														className="cal-card__avatar"
+														style={{
+															backgroundColor:
+																cor,
+														}}
+													>
+														<SprayCan className="h-4 w-4 text-white" />
+													</div>
+													<div className="cal-card__info">
+														<p className="cal-card__nome">
+															{cultura?.nome ||
+																"Cultura"}
+														</p>
+														{irr.produto && (
+															<p className="cal-card__produto">
+																{irr.produto}
+															</p>
+														)}
+													</div>
+													<span className="cal-card__horario">
+														{irr.horario.slice(
+															0,
+															5,
+														)}
+													</span>
 												</div>
-												<div className="cal-card__info">
-													<p className="cal-card__nome">{cultura?.nome || "Cultura"}</p>
-													{irr.produto && <p className="cal-card__produto">{irr.produto}</p>}
+
+												{(irr.dosagem ||
+													irr.volume_calda) && (
+													<div className="cal-card__meta">
+														{irr.dosagem && (
+															<span>
+																{irr.dosagem}
+															</span>
+														)}
+														{irr.volume_calda && (
+															<span>
+																Calda:{" "}
+																{
+																	irr.volume_calda
+																}
+															</span>
+														)}
+													</div>
+												)}
+
+												{irr.observacao && (
+													<p className="cal-card__obs">
+														{irr.observacao}
+													</p>
+												)}
+
+												<div className="cal-card__actions">
+													<button
+														className={`cal-card__toggle ${irr.concluida ? "cal-card__toggle--done" : ""}`}
+														onClick={() =>
+															handleToggle(irr)
+														}
+													>
+														<Check className="h-3.5 w-3.5" />
+														{irr.concluida
+															? "Marcar como pendente"
+															: "Marcar como concluída"}
+													</button>
+													<span
+														className={`cal-card__status ${irr.concluida ? "cal-card__status--done" : "cal-card__status--pending"}`}
+													>
+														{irr.concluida
+															? "Concluída"
+															: "Pendente"}
+													</span>
+													<Button
+														variant="ghost"
+														size="icon"
+														className="cal-card__delete"
+														onClick={() =>
+															handleDelete(irr.id)
+														}
+													>
+														<Trash2 className="h-4 w-4" />
+													</Button>
 												</div>
-												<span className="cal-card__horario">{irr.horario.slice(0, 5)}</span>
-											</div>
-
-											{(irr.dosagem || irr.volume_calda) && (
-												<div className="cal-card__meta">
-													{irr.dosagem && <span>{irr.dosagem}</span>}
-													{irr.volume_calda && <span>Calda: {irr.volume_calda}</span>}
-												</div>
-											)}
-
-											{irr.observacao && <p className="cal-card__obs">{irr.observacao}</p>}
-
-											<div className="cal-card__actions">
-												<button
-													className={`cal-card__toggle ${irr.concluida ? "cal-card__toggle--done" : ""}`}
-													onClick={() => handleToggle(irr)}
-												>
-													<Check className="h-3.5 w-3.5" />
-													{irr.concluida ? "Marcar como pendente" : "Marcar como concluída"}
-												</button>
-												<span className={`cal-card__status ${irr.concluida ? "cal-card__status--done" : "cal-card__status--pending"}`}>
-													{irr.concluida ? "Concluída" : "Pendente"}
-												</span>
-												<Button variant="ghost" size="icon" className="cal-card__delete" onClick={() => handleDelete(irr.id)}>
-													<Trash2 className="h-4 w-4" />
-												</Button>
-											</div>
-										</CardContent>
-									</Card>
-								);
-							})}
+											</CardContent>
+										</Card>
+									);
+								})}
 						</div>
 					)}
 				</div>
