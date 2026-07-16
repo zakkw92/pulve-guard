@@ -168,7 +168,7 @@ export default function CalendarioPage() {
 						duration={1}
 						color="#ffffff"
 					/>
-					<span>Notificações ativadas</span>
+					<span>Notificações ativas</span>
 				</div>
 			)}
 
