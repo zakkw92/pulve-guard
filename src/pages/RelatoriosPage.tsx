@@ -184,9 +184,9 @@ export default function RelatoriosPage() {
 					</CardContent>
 				</Card>
 			) : (
-				<>
+				<Card className="flex flex-wrap gap-5 bg-transparent border-none">
 					{/* Bar Chart principal */}
-					<Card className="rounded-2xl">
+					<Card className="rounded-2xl w-[200x]">
 						<CardHeader className="pb-2">
 							<CardTitle className="text-base font-semibold">
 								Pulverizações por Cultura
@@ -285,7 +285,7 @@ export default function RelatoriosPage() {
 							})}
 						</CardContent>
 					</Card>
-				</>
+				</Card>
 			)}
 		</div>
 	);
