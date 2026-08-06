@@ -332,9 +332,14 @@ function DatePicker({
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
-				<Button variant="outline" className="date-picker-btn">
-					<CalendarIcon className="h-4 w-4" />
-					<span className="date-picker-btn__label">{label}:</span>
+				<Button
+					variant="outline"
+					className="date-picker-btn text-white"
+				>
+					<CalendarIcon className="h-4 w-4 text-white" />
+					<span className="date-picker-btn__label text-white">
+						{label}:
+					</span>
 					{format(date, "dd/MM/yyyy")}
 				</Button>
 			</PopoverTrigger>

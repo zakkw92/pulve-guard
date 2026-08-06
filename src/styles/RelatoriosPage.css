@@ -124,5 +124,5 @@
 }
 
 .date-picker-btn__label {
-	@apply text-xs text-black;
+	@apply text-xs text-white;
 }
