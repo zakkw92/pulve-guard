@@ -38,8 +38,8 @@ export default function AppLayout() {
             Online
           </div>
 
-          <Button variant="ghost" size="icon" onClick={signOut} className="header-logout">
-            <LogOut className="h-5 w-5" />
+          <Button variant="ghost" size="icon" onClick={signOut} className="header-logout" aria-label="Sair da conta">
+            <LogOut className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
       </header>
