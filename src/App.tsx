@@ -1,11 +1,12 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Analytics } from "@vercel/analytics/react";
+
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import AppLayout from "@/components/AppLayout";
-import { lazy, Suspense } from "react";
-import { Analytics } from "@vercel/analytics/react";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const CalendarioPage = lazy(() => import("@/pages/CalendarioPage"));
 const CulturasPage = lazy(() => import("@/pages/CulturasPage"));
@@ -21,7 +22,14 @@ const PageLoader = () => (
 	</div>
 );
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			refetchOnWindowFocus: false,
+			staleTime: 1000 * 60 * 5,
+		},
+	},
+});
 
 function ProtectedRoutes() {
 	const { user, loading } = useAuth();
@@ -47,30 +55,32 @@ function ProtectedRoutes() {
 
 function AuthRoute() {
 	const { user, loading } = useAuth();
-	if (loading) return null;
+
+	if (loading) return <PageLoader />;
 	if (user) return <Navigate to="/" replace />;
+
 	return (
-		<Suspense fallback={null}>
+		<Suspense fallback={<PageLoader />}>
 			<AuthPage />
 		</Suspense>
 	);
 }
 
-const App = () => (
-	<QueryClientProvider client={queryClient}>
-		<TooltipProvider>
-			<Sonner />
-			<AuthProvider>
-				<BrowserRouter>
-					<Routes>
-						<Route path="/login" element={<AuthRoute />} />
-						<Route path="/*" element={<ProtectedRoutes />} />
-					</Routes>
-				</BrowserRouter>
-			</AuthProvider>
-		</TooltipProvider>
-		<Analytics />
-	</QueryClientProvider>
-);
-
-export default App;
+export default function App() {
+	return (
+		<QueryClientProvider client={queryClient}>
+			<TooltipProvider>
+				<Sonner />
+				<AuthProvider>
+					<BrowserRouter>
+						<Routes>
+							<Route path="/login" element={<AuthRoute />} />
+							<Route path="/*" element={<ProtectedRoutes />} />
+						</Routes>
+					</BrowserRouter>
+				</AuthProvider>
+			</TooltipProvider>
+			<Analytics />
+		</QueryClientProvider>
+	);
+}
