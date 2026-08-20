@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Calculator, Droplet, Container, Layers, Check } from "lucide-react";
+import { Calculator, Droplet, Container, Layers, Check, FileText } from "lucide-react";
 import { calcularCalda } from "@/lib/calculoCalda";
 
 interface CalculadoraCaldaDialogProps {
@@ -56,7 +56,7 @@ export function CalculadoraCaldaDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-lg rounded-2xl">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-xl">
                         <Calculator className="h-5 w-5 text-primary" />
@@ -177,18 +177,30 @@ export function CalculadoraCaldaDialog({
                     )}
                 </div>
 
-                <DialogFooter>
+                <DialogFooter className="flex items-center justify-between sm:justify-between w-full">
+                    {/* Botão de Recomendação em PDF */}
                     <Button
                         variant="outline"
-                        onClick={() => onOpenChange(false)}
+                        className="gap-2 text-primary border-primary/30 hover:bg-primary/10"
+                        onClick={() => window.print()}
                     >
-                        Fechar
+                        <FileText className="h-4 w-4" />
+                        Recomendação de calda em PDF
                     </Button>
-                    {onApplyResults && (
-                        <Button onClick={handleApply} className="gap-2">
-                            <Check className="h-4 w-4" /> Usar no Agendamento
+
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            Fechar
                         </Button>
-                    )}
+                        {onApplyResults && (
+                            <Button onClick={handleApply} className="gap-2">
+                                <Check className="h-4 w-4" /> Usar no Agendamento
+                            </Button>
+                        )}
+                    </div>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
