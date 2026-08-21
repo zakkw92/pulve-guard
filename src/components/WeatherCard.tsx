@@ -2,7 +2,6 @@ import { useWeather } from "@/hooks/useWeather";
 import { CloudRain, Thermometer, Wind, Droplets, Sun, Cloud, Loader2 } from "lucide-react";
 
 export function WeatherCard() {
-    // Você pode trocar 'Passo Fundo' pela cidade principal da fazenda de vocês
     const { climaAtual, previsao, loading, error } = useWeather('Passo Fundo');
 
     if (loading) {

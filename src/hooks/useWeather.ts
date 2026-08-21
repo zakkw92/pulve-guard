@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 
-const API_KEY = 'S3869394d9d18ff0e6f8138e4eb909ae3'; 
+const API_KEY = '3869394d9d18ff0e6f8138e4eb909ae3'; 
 
 export function useWeather(cidadePadrao: string = 'Passo Fundo') {
     const [cidade, setCidade] = useState<string>(cidadePadrao);
