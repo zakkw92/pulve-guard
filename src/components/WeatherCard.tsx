@@ -1,96 +1,166 @@
 import { useWeather } from "@/hooks/useWeather";
-import { CloudRain, Thermometer, Wind, Droplets, Sun, Cloud, Loader2 } from "lucide-react";
+import { ForecastItem } from "@/types/forecast-item.types";
+import { CloudRain, Wind, Droplets, Sun, Loader2 } from "lucide-react";
+import { useState } from "react";
+import "@/styles/WeatherCard.css";
 
 export function WeatherCard() {
-    const { climaAtual, previsao, loading, error } = useWeather('Passo Fundo');
+	// usamos o setCidade retornado pelo hook para disparar o fetch
+	const [inputCidade, setInputCidade] = useState("Campinas");
+	const { climaAtual, previsao, loading, error, setCidade } = useWeather("Campinas");
 
-    if (loading) {
-        return (
-            <div className="rounded-2xl border bg-card p-6 flex items-center justify-center min-h-[160px]">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                <span className="ml-2 text-sm text-muted-foreground">Carregando clima da região...</span>
-            </div>
-        );
-    }
+	const handleRefreshCard = () => {
+		const nova = inputCidade?.trim();
+		if (nova) setCidade(nova);
+	};
 
-    if (error) {
-        return (
-            <div className="rounded-2xl border border-destructive/50 bg-destructive/10 p-6 text-sm text-destructive">
-                <p>Não foi possível carregar a previsão do tempo: {error}</p>
-            </div>
-        );
-    }
+	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+		if (e.key === "Enter") {
+			e.preventDefault();
+			handleRefreshCard();
+		}
+	};
 
-    return (
-        <div className="rounded-2xl border bg-card p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                        <Sun className="h-5 w-5 text-amber-500" />
-                        Condições Climáticas
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                        Previsão em tempo real para <span className="font-medium text-foreground">{climaAtual?.name}</span>
-                    </p>
-                </div>
-                {climaAtual?.main?.temp && (
-                    <div className="text-right">
-                        <span className="text-3xl font-bold text-primary">
-                            {Math.round(climaAtual.main.temp)}°C
-                        </span>
-                        <p className="text-xs capitalize text-muted-foreground">
-                            {climaAtual.weather?.[0]?.description}
-                        </p>
-                    </div>
-                )}
-            </div>
+	if (loading) {
+		return (
+			<div className="weather-card weather-card--loading">
+				<Loader2 className="weather-card__loading-spinner" />
+				<span className="weather-card__loading-text">
+					Carregando clima da região...
+				</span>
+			</div>
+		);
+	}
 
-            {/* Informações detalhadas do momento */}
-            <div className="grid grid-cols-3 gap-3 pt-2 border-t">
-                <div className="flex items-center gap-2 bg-muted/40 p-2.5 rounded-xl">
-                    <Droplets className="h-4 w-4 text-blue-500" />
-                    <div>
-                        <span className="text-[10px] text-muted-foreground block">Umidade</span>
-                        <strong className="text-xs text-foreground">{climaAtual?.main?.humidity}%</strong>
-                    </div>
-                </div>
+	return (
+		<div className="weather-card">
+			<div className="weather-card__header">
+				<div className="weather-card__info">
+					<h3 className="weather-card__title">
+						<Sun className="weather-card__title-icon" />
+						Condições Climáticas
+					</h3>
+					<p className="weather-card__subtitle">
+						Previsão em tempo real para{" "}
+						<span className="font-medium">
+							{climaAtual?.name}
+						</span>
+					</p>
+					<div className="weather-card__city-section">
+						<label className="weather-card__city-label">
+							Mudar Cidade
+						</label>
+						<div className="weather-card__city-input-group">
+							<input
+								type="text"
+								placeholder="Digite o nome da cidade"
+								value={inputCidade}
+								onChange={(e) => setInputCidade(e.target.value)}
+								onKeyDown={handleKeyDown}
+								className="weather-card__input"
+								aria-label="Nome da cidade"
+							/>
+							<button
+								onClick={handleRefreshCard}
+								className="weather-card__btn-update"
+								aria-label="Atualizar cidade"
+							>
+								Atualizar
+							</button>
+						</div>
+						{error && (
+							<p className="weather-card__city-error">
+								Cidade não encontrada. Verifique e escreva o nome correto da cidade.
+							</p>
+						)}
+					</div>
+				</div>
+				{climaAtual?.main?.temp && (
+					<div className="weather-card__temp-display">
+						<span className="weather-card__temp">
+							{Math.round(climaAtual.main.temp)}°C
+						</span>
+						<p className="weather-card__condition">
+							{climaAtual.weather?.[0]?.description}
+						</p>
+					</div>
+				)}
+			</div>
 
-                <div className="flex items-center gap-2 bg-muted/40 p-2.5 rounded-xl">
-                    <Wind className="h-4 w-4 text-teal-500" />
-                    <div>
-                        <span className="text-[10px] text-muted-foreground block">Vento</span>
-                        <strong className="text-xs text-foreground">{climaAtual?.wind?.speed} m/s</strong>
-                    </div>
-                </div>
+			{/* Informações detalhadas do momento */}
+			<div className="weather-card__details">
+				<div className="weather-card__detail-item">
+					<Droplets className="weather-card__detail-icon weather-card__detail-icon--humidity" />
+					<div className="weather-card__detail-content">
+						<span className="weather-card__detail-label">
+							Umidade
+						</span>
+						<strong className="weather-card__detail-value">
+							{climaAtual?.main?.humidity}%
+						</strong>
+					</div>
+				</div>
 
-                <div className="flex items-center gap-2 bg-muted/40 p-2.5 rounded-xl">
-                    <CloudRain className="h-4 w-4 text-indigo-500" />
-                    <div>
-                        <span className="text-[10px] text-muted-foreground block">Sensação</span>
-                        <strong className="text-xs text-foreground">{Math.round(climaAtual?.main?.feels_like)}°C</strong>
-                    </div>
-                </div>
-            </div>
+				<div className="weather-card__detail-item">
+					<Wind className="weather-card__detail-icon weather-card__detail-icon--wind" />
+					<div className="weather-card__detail-content">
+						<span className="weather-card__detail-label">
+							Vento
+						</span>
+						<strong className="weather-card__detail-value">
+							{climaAtual?.wind?.speed} m/s
+						</strong>
+					</div>
+				</div>
 
-            {/* Próximos Dias */}
-            {previsao.length > 0 && (
-                <div className="pt-2">
-                    <h4 className="text-xs font-semibold text-muted-foreground mb-2">PRÓXIMOS DIAS</h4>
-                    <div className="grid grid-cols-4 gap-2 text-center">
-                        {previsao.slice(0, 4.0).map((item: any, index: number) => {
-                            const data = new Date(item.dt * 1000);
-                            const diaSemana = data.toLocaleDateString('pt-BR', { weekday: 'short' });
-                            return (
-                                <div key={index} className="bg-muted/30 p-2 rounded-xl border flex flex-col items-center">
-                                    <span className="text-[11px] font-medium text-muted-foreground uppercase">{diaSemana}</span>
-                                    <span className="text-sm font-bold text-foreground my-1">{Math.round(item.main.temp)}°C</span>
-                                    <span className="text-[10px] text-muted-foreground truncate w-full capitalize">{item.weather[0].description}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
+				<div className="weather-card__detail-item">
+					<CloudRain className="weather-card__detail-icon weather-card__detail-icon--feels" />
+					<div className="weather-card__detail-content">
+						<span className="weather-card__detail-label">
+							Sensação
+						</span>
+						<strong className="weather-card__detail-value">
+							{Math.round(climaAtual?.main?.feels_like ?? 0)}°C
+						</strong>
+					</div>
+				</div>
+			</div>
+
+			{/* Próximos Dias */}
+			{previsao.length > 0 && (
+				<div className="weather-card__forecast">
+					<h4 className="weather-card__forecast-title">
+						Próximos Dias
+					</h4>
+					<div className="weather-card__forecast-grid">
+						{previsao
+							.slice(0, 4)
+							.map((item: ForecastItem, index: number) => {
+								const data = new Date(item.dt * 1000);
+								const diaSemana = data.toLocaleDateString(
+									"pt-BR",
+									{ weekday: "short" },
+								);
+								return (
+									<div
+										key={index}
+										className="weather-card__forecast-item"
+									>
+										<span className="weather-card__forecast-day">
+											{diaSemana}
+										</span>
+										<span className="weather-card__forecast-temp">
+											{Math.round(item.main.temp)}°C
+										</span>
+										<span className="weather-card__forecast-description">
+											{item.weather[0].description}
+										</span>
+									</div>
+								);
+							})}
+					</div>
+				</div>
+			)}
+		</div>
+	);
 }

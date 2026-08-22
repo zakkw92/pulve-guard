@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CloudSun } from "lucide-react";
 import { WeatherCard } from "./WeatherCard";
@@ -7,15 +7,12 @@ export function WeatherDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2 bg-card">
+        <Button variant="outline" className="gap-2 bg-card text-primary">
           <CloudSun className="h-4 w-4 text-primary" />
           Previsão do Tempo
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md bg-background border">
-        <DialogHeader>
-          <DialogTitle>Condições Climáticas</DialogTitle>
-        </DialogHeader>
+      <DialogContent className="sm:max-w-md bg-background border min-w-[40vw]">
         <div className="mt-2">
           <WeatherCard />
         </div>
