@@ -171,61 +171,67 @@ export default function EstoquePage() {
   }
 
   return (
-    <div className="space-y-6 flex items-center flex-col min-w-[75vw]">
+    <div className="space-y-6 w-full max-w-7xl mx-auto px-2 sm:px-4 pb-16">
       {/* Hero Header */}
-      <div className="relatorio-hero">
+      <div className="rounded-2xl p-6 bg-gradient-to-r from-green-900 via-emerald-800 to-green-950 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md w-full">
         <div>
-          <h2 className="relatorio-hero__title flex items-center gap-2">
+          <h2 className="text-2xl font-bold leading-none flex items-center gap-2">
             <Package className="h-6 w-6 text-emerald-400" /> Controle de Estoque
           </h2>
-          <p className="relatorio-hero__subtitle">
+          <p className="text-sm text-white/70 mt-1">
             Gestão de insumos, defensivos e saldos em tempo real
           </p>
         </div>
         <div>
-          <Button onClick={handleOpenNewDialog} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold shadow-sm">
+          <Button onClick={handleOpenNewDialog} className="bg-white/15 hover:bg-white/25 text-white border border-white/30 gap-2 font-semibold transition-all shadow-sm">
             <Plus className="h-4 w-4" /> Novo Produto
           </Button>
         </div>
       </div>
 
       {/* KPIs */}
-      <div className="stat-grid">
-        <Card className="rounded-2xl shadow-sm">
-          <CardContent className="stat-card__content">
-            <div className="stat-card__icon-wrap stat-card__icon-wrap--primary">
-              <Boxes className="h-5 w-5" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+        <Card className="rounded-2xl shadow-sm border bg-card">
+          <CardContent className="p-5 flex items-center gap-4">
+            <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Boxes className="h-6 w-6" />
             </div>
-            <p className="stat-card__value">{totalProdutos}</p>
-            <p className="stat-card__label">Produtos Cadastrados</p>
+            <div>
+              <p className="text-2xl font-bold text-foreground leading-none">{totalProdutos}</p>
+              <p className="text-xs text-muted-foreground font-medium mt-1">Produtos Cadastrados</p>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-sm">
-          <CardContent className="stat-card__content">
-            <div className={`stat-card__icon-wrap ${produtosAlerta > 0 ? "bg-amber-500/20 text-amber-500" : "stat-card__icon-wrap--success"}`}>
-              <AlertTriangle className="h-5 w-5" />
+        <Card className="rounded-2xl shadow-sm border bg-card">
+          <CardContent className="p-5 flex items-center gap-4">
+            <div className={`h-12 w-12 rounded-xl flex items-center justify-center shrink-0 ${produtosAlerta > 0 ? "bg-amber-500/20 text-amber-600 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600"}`}>
+              <AlertTriangle className="h-6 w-6" />
             </div>
-            <p className="stat-card__value">{produtosAlerta}</p>
-            <p className="stat-card__label">Estoque Baixo / Alerta</p>
+            <div>
+              <p className="text-2xl font-bold text-foreground leading-none">{produtosAlerta}</p>
+              <p className="text-xs text-muted-foreground font-medium mt-1">Estoque Baixo / Alerta</p>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-sm">
-          <CardContent className="stat-card__content">
-            <div className="stat-card__icon-wrap stat-card__icon-wrap--info">
-              <Package className="h-5 w-5" />
+        <Card className="rounded-2xl shadow-sm border bg-card">
+          <CardContent className="p-5 flex items-center gap-4">
+            <div className="h-12 w-12 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Package className="h-6 w-6" />
             </div>
-            <p className="stat-card__value">{volumeTotalL.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} L</p>
-            <p className="stat-card__label">Volume Líquido Total</p>
+            <div>
+              <p className="text-2xl font-bold text-foreground leading-none">{volumeTotalL.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} L</p>
+              <p className="text-xs text-muted-foreground font-medium mt-1">Volume Líquido Total</p>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Filtros e Busca */}
-      <Card className="w-full rounded-2xl">
-        <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+      <Card className="w-full rounded-2xl border bg-card shadow-sm">
+        <CardContent className="p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="text"
@@ -236,8 +242,8 @@ export default function EstoquePage() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <Label className="text-xs text-muted-foreground">Categoria:</Label>
+          <div className="flex items-center gap-2 shrink-0">
+            <Label className="text-xs text-muted-foreground shrink-0">Categoria:</Label>
             <Select value={categoriaFiltro} onValueChange={setCategoriaFiltro}>
               <SelectTrigger className="w-[160px] h-9 text-xs">
                 <SelectValue placeholder="Todas" />
@@ -257,7 +263,7 @@ export default function EstoquePage() {
 
       {/* Grid de Produtos em Estoque */}
       {produtosFiltrados.length === 0 ? (
-        <Card className="w-full rounded-2xl p-6 text-center">
+        <Card className="w-full rounded-2xl p-6 text-center border bg-card">
           <CardContent className="empty-state">
             <div className="empty-state__icon-wrap">
               <Boxes className="empty-state__icon" />
@@ -276,7 +282,7 @@ export default function EstoquePage() {
             const esgotado = p.quantidade_atual === 0;
 
             return (
-              <Card key={p.id} className="rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+              <Card key={p.id} className="rounded-2xl border bg-card shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div>

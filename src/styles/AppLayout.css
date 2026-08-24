@@ -1,5 +1,5 @@
 .box_main {
-	@apply min-h-screen flex flex-col min-w-[90vw] mx-auto;
+	@apply min-h-screen flex flex-col w-full mx-auto;
 }
 
 .box_header {

@@ -3,7 +3,7 @@
 	@apply rounded-2xl p-6
 	bg-gradient-to-r from-green-900 to-green-700
 	text-white
-	flex flex-col gap-4 min-w-[75vw];
+	flex flex-col gap-4 w-full;
 }
 
 .relatorio-hero__title {
@@ -24,7 +24,7 @@
 
 /* Stat grid */
 .stat-grid {
-	@apply grid grid-cols-2 gap-3 min-w-[75vw];
+	@apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full;
 }
 
 .stat-card__content {
@@ -66,7 +66,7 @@
 
 /* Empty state */
 .empty-state {
-	@apply flex flex-col items-center justify-center gap-3 py-16 text-center min-h-[300px] min-w-[75vw];
+	@apply flex flex-col items-center justify-center gap-3 py-16 text-center min-h-[300px] w-full;
 }
 
 .empty-state__icon-wrap {
