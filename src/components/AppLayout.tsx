@@ -3,6 +3,7 @@ import { CalendarDays, Leaf, ListChecks, BarChart3, LogOut, MapPin, Package } fr
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth.hook";
 import { useDynamicBackground } from "@/hooks/use-dynamic-background.hook";
+import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import "@/styles/AppLayout.css";
 
 const tabs = [
@@ -48,6 +49,8 @@ export default function AppLayout() {
       <main>
         <Outlet />
       </main>
+
+      <CookieConsentBanner />
 
       <nav className="bottom-nav">
         <div>
