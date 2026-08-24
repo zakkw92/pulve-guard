@@ -15,6 +15,7 @@ import {
 	Clock,
 	BarChart3,
 	TrendingUp,
+	FileText,
 } from "lucide-react";
 import {
 	getPulverizacoes,
@@ -22,6 +23,7 @@ import {
 	type Pulverizacao,
 	type Cultura,
 } from "@/lib/db";
+import { gerarPdfRelatorio } from "@/lib/pdfGenerator";
 import {
 	format,
 	parseISO,
@@ -107,6 +109,15 @@ export default function RelatoriosPage() {
 		cor: c.cor,
 	}));
 
+	const handleDownloadPDF = () => {
+		gerarPdfRelatorio({
+			startDate,
+			endDate,
+			pulverizacoes,
+			culturas,
+		});
+	};
+
 	if (loading) {
 		return (
 			<div className="page-loading">
@@ -125,7 +136,7 @@ export default function RelatoriosPage() {
 						Visão geral das operações agrícolas
 					</p>
 				</div>
-				<div className="relatorio-hero__pickers">
+				<div className="relatorio-hero__pickers flex flex-wrap items-center gap-2">
 					<DatePicker
 						label="De"
 						date={startDate}
@@ -137,6 +148,14 @@ export default function RelatoriosPage() {
 						date={endDate}
 						onSelect={setEndDate}
 					/>
+					<Button
+						variant="outline"
+						className="bg-white/15 hover:bg-white/25 text-white border-white/30 gap-2 font-semibold transition-all"
+						onClick={handleDownloadPDF}
+					>
+						<FileText className="h-4 w-4 text-white" />
+						Baixar PDF
+					</Button>
 				</div>
 			</div>
 

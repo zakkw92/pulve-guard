@@ -2,8 +2,120 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Cultura } from "@/types/cultura.types";
 import type { Pulverizacao } from "@/types/pulverizacao.types";
 import type { Area, AreaCultura } from "@/types/area.types";
+import type { ProdutoEstoque, CategoriaProduto, UnidadeMedida } from "@/types/produto.types";
 
-export type { Cultura, Pulverizacao, Area, AreaCultura };
+export type { Cultura, Pulverizacao, Area, AreaCultura, ProdutoEstoque };
+
+const LOCAL_PRODUTOS_KEY = "pulveguard_produtos_estoque_v1";
+
+const PRODUTOS_INICIAIS_MOCK: ProdutoEstoque[] = [
+  { id: "p1", nome: "HEAT", categoria: "Herbicida", quantidade_atual: 50, unidade: "L", estoque_minimo: 10 },
+  { id: "p2", nome: "AMINOL 806", categoria: "Herbicida", quantidade_atual: 120, unidade: "L", estoque_minimo: 20 },
+  { id: "p3", nome: "OPERA", categoria: "Fungicida", quantidade_atual: 30, unidade: "L", estoque_minimo: 15 },
+  { id: "p4", nome: "KARATE ZEON", categoria: "Inseticida", quantidade_atual: 15, unidade: "L", estoque_minimo: 5 },
+];
+
+export async function getProdutos(): Promise<ProdutoEstoque[]> {
+  try {
+    const { data, error } = await supabase
+      .from("produtos" as any)
+      .select("*")
+      .order("nome", { ascending: true });
+    
+    if (!error && data && data.length > 0) {
+      return data as unknown as ProdutoEstoque[];
+    }
+  } catch (_err) {
+    // Fallback caso a tabela no Supabase ainda não exista
+  }
+
+  const stored = localStorage.getItem(LOCAL_PRODUTOS_KEY);
+  if (!stored) {
+    localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(PRODUTOS_INICIAIS_MOCK));
+    return PRODUTOS_INICIAIS_MOCK;
+  }
+  return JSON.parse(stored);
+}
+
+export async function addProdutoEstoque(
+  nome: string,
+  categoria: CategoriaProduto,
+  quantidade_atual: number,
+  unidade: UnidadeMedida,
+  estoque_minimo: number
+): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  try {
+    const { error } = await supabase.from("produtos" as any).insert({
+      nome,
+      categoria,
+      quantidade_atual,
+      unidade,
+      estoque_minimo,
+      user_id: user?.id,
+    });
+    if (!error) return;
+  } catch (_e) {
+    // Fallback
+  }
+
+  const produtos = await getProdutos();
+  const novo: ProdutoEstoque = {
+    id: "p_" + Date.now(),
+    nome,
+    categoria,
+    quantidade_atual,
+    unidade,
+    estoque_minimo,
+    user_id: user?.id,
+  };
+  produtos.push(novo);
+  localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(produtos));
+}
+
+export async function updateProdutoEstoque(
+  id: string,
+  updates: Partial<ProdutoEstoque>
+): Promise<void> {
+  try {
+    const { error } = await supabase.from("produtos" as any).update(updates).eq("id", id);
+    if (!error) return;
+  } catch (_e) {
+    // Fallback
+  }
+
+  const produtos = await getProdutos();
+  const index = produtos.findIndex((p) => p.id === id);
+  if (index !== -1) {
+    produtos[index] = { ...produtos[index], ...updates };
+    localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(produtos));
+  }
+}
+
+export async function deleteProdutoEstoque(id: string): Promise<void> {
+  try {
+    const { error } = await supabase.from("produtos" as any).delete().eq("id", id);
+    if (!error) return;
+  } catch (_e) {
+    // Fallback
+  }
+
+  const produtos = await getProdutos();
+  const filtrados = produtos.filter((p) => p.id !== id);
+  localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(filtrados));
+}
+
+export async function deduzirEstoqueProduto(produtoIdOuNome: string, quantidadeDeduzir: number): Promise<void> {
+  if (quantidadeDeduzir <= 0) return;
+  const produtos = await getProdutos();
+  const item = produtos.find((p) => p.id === produtoIdOuNome || p.nome.toLowerCase() === produtoIdOuNome.toLowerCase());
+  
+  if (item) {
+    const novaQtd = Math.max(0, item.quantidade_atual - quantidadeDeduzir);
+    await updateProdutoEstoque(item.id, { quantidade_atual: novaQtd });
+  }
+}
 
 export async function getPulverizacoes(): Promise<Pulverizacao[]> {
   const { data, error } = await supabase
@@ -118,3 +230,4 @@ export async function getAreaCulturas(areaId: string): Promise<(AreaCultura & { 
   if (error) throw error;
   return (data ?? []) as (AreaCultura & { cultura: Cultura })[];
 }
+

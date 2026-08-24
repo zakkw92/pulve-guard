@@ -9,11 +9,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Calculator, Droplet, Container, Layers, Check, FileText } from "lucide-react";
+import { Calculator, Check, FileText, Layers } from "lucide-react";
 import { calcularCalda } from "@/lib/calculoCalda";
-import jsPDF from "jspdf";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { gerarPdfCalda } from "@/lib/pdfGenerator";
 
 interface CalculadoraCaldaDialogProps {
     open: boolean;
@@ -49,50 +47,16 @@ export function CalculadoraCaldaDialog({
     }, [areaHa, volumePorHectare, dosagemProduto1Ha, dosagemProduto2Ha, capacidadeTanque]);
 
     const handleDownloadPDF = () => {
-        const doc = new jsPDF();
-        const dataAtual = format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR });
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(20);
-        doc.text("Pulve Guard - Relatório de Calda", 20, 20);
-        
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(11);
-        doc.text(`Data: ${dataAtual}`, 20, 30);
-        doc.line(20, 35, 190, 35);
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(14);
-        doc.text("Configurações do Talhão", 20, 45);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(12);
-        doc.text(`Área: ${areaHa} ha`, 20, 55);
-        doc.text(`Volume de Calda: ${volumePorHectare} L/ha`, 20, 62);
-        doc.text(`Capacidade Tanque: ${capacidadeTanque} L`, 20, 69);
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(14);
-        doc.text("Resultado da Preparação", 20, 81);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(12);
-        doc.text(`Volume Total de Água: ${resultado.volumeTotalAgua.toLocaleString("pt-BR")} L`, 20, 91);
-        
-        // Exibindo os nomes personalizados e os totais calculados
-        let posY = 98;
-        doc.text(`• ${nomeProduto1 || "Produto 1"}: ${dosagemProduto1Ha} L/kg por ha (Total: ${resultado.produto1Total.toFixed(2)} L/kg)`, 20, posY);
-        
-        if (Number(dosagemProduto2Ha) > 0) {
-            posY += 7;
-            doc.text(`• ${nomeProduto2 || "Produto 2"}: ${dosagemProduto2Ha} L/kg por ha (Total: ${resultado.produto2Total.toFixed(2)} L/kg)`, 20, posY);
-        }
-
-        posY += 10;
-        doc.text(`Abastecimentos Necessários: ${resultado.numeroTanques} tanque(s)`, 20, posY);
-
-        doc.setFontSize(10);
-        doc.text("Pulve Guard - Gerado automaticamente pelo sistema", 20, 280);
-
-        doc.save(`Relatorio_Calda_${format(new Date(), "dd-MM-yyyy")}.pdf`);
+        gerarPdfCalda({
+            areaHa,
+            volumePorHectare,
+            capacidadeTanque,
+            nomeProduto1,
+            dosagemProduto1Ha,
+            nomeProduto2,
+            dosagemProduto2Ha,
+            resultado,
+        });
     };
 
     const handleApply = () => {

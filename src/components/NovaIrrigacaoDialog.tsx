@@ -15,8 +15,15 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { getCulturas, addPulverizacao, type Cultura } from "@/lib/db";
-import { Leaf, Calculator } from "lucide-react";
+import {
+	getCulturas,
+	addPulverizacao,
+	getProdutos,
+	deduzirEstoqueProduto,
+	type Cultura,
+	type ProdutoEstoque,
+} from "@/lib/db";
+import { Leaf, Calculator, Package } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -55,6 +62,8 @@ export function NovaIrrigacaoDialog({
 	const [volumeCalda, setVolumeCalda] = useState("");
 	const [observacao, setObservacao] = useState("");
 	const [culturas, setCulturas] = useState<Cultura[]>([]);
+	const [produtosEstoque, setProdutosEstoque] = useState<ProdutoEstoque[]>([]);
+	const [selectedStockProduct, setSelectedStockProduct] = useState<ProdutoEstoque | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loadingCulturas, setLoadingCulturas] = useState(false);
 
@@ -66,15 +75,24 @@ export function NovaIrrigacaoDialog({
 	useEffect(() => {
 		if (open) {
 			setLoadingCulturas(true);
-			getCulturas()
-				.then(setCulturas)
+			Promise.all([getCulturas(), getProdutos()])
+				.then(([cList, pList]) => {
+					setCulturas(cList);
+					setProdutosEstoque(pList);
+				})
 				.catch((e) => {
 					console.error(e);
-					toast.error("Erro ao carregar culturas");
+					toast.error("Erro ao carregar dados para o agendamento");
 				})
 				.finally(() => setLoadingCulturas(false));
 		}
 	}, [open]);
+
+	const handleSelectProduto = (val: string) => {
+		setProduto(val);
+		const found = produtosEstoque.find((p) => p.nome === val || p.id === val);
+		setSelectedStockProduct(found || null);
+	};
 
 	// Aplica os resultados da calculadora aos inputs
 	const handleApplyCalcResults = (results: {
@@ -106,17 +124,28 @@ export function NovaIrrigacaoDialog({
 				volumeCalda.trim(),
 				observacao.trim(),
 			);
-			toast.success("Pulverização agendada!");
+
+			// Se houver produto de estoque associado, abate automaticamente
+			if (selectedStockProduct) {
+				const numDosagem = parseFloat(dosagem.replace(",", "."));
+				const qtdAbater = !isNaN(numDosagem) && numDosagem > 0 ? numDosagem : 1;
+				await deduzirEstoqueProduto(selectedStockProduct.id, qtdAbater);
+				toast.success(`Pulverização agendada! Estoque de ${selectedStockProduct.nome} atualizado (-${qtdAbater} ${selectedStockProduct.unidade}).`);
+			} else {
+				toast.success("Pulverização agendada!");
+			}
+
 			setCulturaId("");
 			setHorario("06:00");
 			setProduto("");
 			setDosagem("");
 			setVolumeCalda("");
 			setObservacao("");
+			setSelectedStockProduct(null);
 			onOpenChange(false);
 			onSaved();
 		} catch {
-			toast.error("Erro ao salvar");
+			toast.error("Erro ao salvar agendamento");
 		} finally {
 			setSaving(false);
 		}
@@ -214,15 +243,36 @@ export function NovaIrrigacaoDialog({
 
 							<div className="dialog-section__fields">
 								<div>
-									<Label>Tipo de Produto</Label>
+									<Label>Tipo / Nome do Produto</Label>
 									<Select
 										value={produto}
-										onValueChange={setProduto}
+										onValueChange={handleSelectProduto}
 									>
 										<SelectTrigger>
-											<SelectValue placeholder="Selecione o produto" />
+											<SelectValue placeholder="Selecione o produto do estoque ou tipo" />
 										</SelectTrigger>
 										<SelectContent>
+											{produtosEstoque.length > 0 && (
+												<>
+													<div className="px-2 py-1.5 text-[11px] font-bold text-emerald-600 uppercase tracking-wider">
+														Produtos do Estoque
+													</div>
+													{produtosEstoque.map((p) => (
+														<SelectItem key={p.id} value={p.nome}>
+															<div className="flex items-center justify-between w-full gap-2">
+																<span>{p.nome}</span>
+																<span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 ml-2">
+																	({p.quantidade_atual} {p.unidade} disp.)
+																</span>
+															</div>
+														</SelectItem>
+													))}
+													<div className="border-t my-1" />
+													<div className="px-2 py-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+														Categorias Gerais
+													</div>
+												</>
+											)}
 											{PRODUTOS.map((p) => (
 												<SelectItem key={p} value={p}>
 													{p}
@@ -230,6 +280,18 @@ export function NovaIrrigacaoDialog({
 											))}
 										</SelectContent>
 									</Select>
+
+									{selectedStockProduct && (
+										<div className="mt-2 text-xs p-2.5 rounded-xl bg-muted/60 border flex items-center justify-between">
+											<span className="flex items-center gap-1.5 text-muted-foreground font-medium">
+												<Package className="h-4 w-4 text-emerald-500" />
+												Estoque de <strong className="text-foreground">{selectedStockProduct.nome}</strong>:
+											</span>
+											<strong className={selectedStockProduct.quantidade_atual > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-destructive font-bold"}>
+												{selectedStockProduct.quantidade_atual} {selectedStockProduct.unidade} disponíveis
+											</strong>
+										</div>
+									)}
 								</div>
 								<div className="dialog-grid-2">
 									<div>
@@ -311,3 +373,4 @@ export function NovaIrrigacaoDialog({
 		</>
 	);
 }
+

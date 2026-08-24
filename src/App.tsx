@@ -13,6 +13,7 @@ const CulturasPage = lazy(() => import("@/pages/CulturasPage"));
 const HistoricoPage = lazy(() => import("@/pages/HistoricoPage"));
 const AreasPage = lazy(() => import("@/pages/AreasPage"));
 const RelatoriosPage = lazy(() => import("@/pages/RelatoriosPage"));
+const EstoquePage = lazy(() => import("@/pages/EstoquePage"));
 const AuthPage = lazy(() => import("@/pages/AuthPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
@@ -44,6 +45,7 @@ function ProtectedRoutes() {
 					<Route path="/" element={<CalendarioPage />} />
 					<Route path="/areas" element={<AreasPage />} />
 					<Route path="/culturas" element={<CulturasPage />} />
+					<Route path="/estoque" element={<EstoquePage />} />
 					<Route path="/historico" element={<HistoricoPage />} />
 					<Route path="/relatorios" element={<RelatoriosPage />} />
 				</Route>

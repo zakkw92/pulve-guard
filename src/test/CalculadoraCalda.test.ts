@@ -1,0 +1,55 @@
+import { describe, it, expect } from "vitest";
+import { calcularCalda } from "../lib/calculoCalda";
+
+describe("calcularCalda", () => {
+  it("deve retornar zeros quando os parâmetros forem inválidos ou nulos", () => {
+    const res = calcularCalda({
+      areaHa: 0,
+      volumePorHectare: 150,
+      dosagemProduto1Ha: 0.5,
+      capacidadeTanque: 2000,
+    });
+    expect(res.volumeTotalAgua).toBe(0);
+    expect(res.numeroTanques).toBe(0);
+  });
+
+  it("deve calcular corretamente para tanques cheios sem fração", () => {
+    // 20 ha * 100 L/ha = 2000 L de volume total
+    // Capacidade do tanque = 2000 L -> Exatamente 1 tanque cheio
+    const res = calcularCalda({
+      areaHa: 20,
+      volumePorHectare: 100,
+      dosagemProduto1Ha: 1.5,
+      dosagemProduto2Ha: 0.5,
+      capacidadeTanque: 2000,
+    });
+
+    expect(res.volumeTotalAgua).toBe(2000);
+    expect(res.produto1Total).toBe(30);
+    expect(res.produto2Total).toBe(10);
+    expect(res.numeroTanques).toBe(1);
+    expect(res.temTanqueFracionado).toBe(false);
+    expect(res.volumeUltimoTanque).toBe(2000);
+    expect(res.produto1PorTanqueCheio).toBe(30);
+    expect(res.produto2PorTanqueCheio).toBe(10);
+  });
+
+  it("deve calcular corretamente para aplicação com tanque fracionado (saideira)", () => {
+    // 30 ha * 100 L/ha = 3000 L total
+    // Tanque = 2000 L -> 1 tanque de 2000 L + 1 tanque fracionado de 1000 L
+    const res = calcularCalda({
+      areaHa: 30,
+      volumePorHectare: 100,
+      dosagemProduto1Ha: 2.0,
+      capacidadeTanque: 2000,
+    });
+
+    expect(res.volumeTotalAgua).toBe(3000);
+    expect(res.produto1Total).toBe(60);
+    expect(res.numeroTanques).toBe(2);
+    expect(res.temTanqueFracionado).toBe(true);
+    expect(res.volumeUltimoTanque).toBe(1000);
+    expect(res.produto1PorTanqueCheio).toBe(40);
+    expect(res.produto1UltimoTanque).toBe(20);
+  });
+});

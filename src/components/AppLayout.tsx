@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { CalendarDays, Leaf, ListChecks, SprayCan, BarChart3, LogOut, MapPin } from "lucide-react";
+import { CalendarDays, Leaf, ListChecks, BarChart3, LogOut, MapPin, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth.hook";
 import { useDynamicBackground } from "@/hooks/use-dynamic-background.hook";
@@ -9,6 +9,7 @@ const tabs = [
   { path: "/", label: "Calendário", icon: CalendarDays },
   { path: "/areas", label: "Áreas", icon: MapPin },
   { path: "/culturas", label: "Culturas", icon: Leaf },
+  { path: "/estoque", label: "Estoque", icon: Package },
   { path: "/historico", label: "Histórico", icon: ListChecks },
   { path: "/relatorios", label: "Relatórios", icon: BarChart3 },
 ];
@@ -23,8 +24,8 @@ export default function AppLayout() {
     <div className="box_main">
       <header className="box_header">
         <div className="header-brand">
-          <div className="header-logo">
-            <SprayCan className="header-logo-icon" />
+          <div className="header-logo overflow-hidden bg-white p-1 rounded-xl border border-white/30 shadow-md flex items-center justify-center">
+            <img src="/Logo.png" alt="Pulve Guard Logo" className="h-full w-full object-contain" />
           </div>
           <div>
             <h1 className="header-title">Pulve Guard</h1>
