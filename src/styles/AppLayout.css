@@ -4,10 +4,10 @@
 
 .box_header {
 	@apply sticky top-0 z-50
-	bg-primary
-	border-b border-primary
-	px-6 py-4
-	flex items-center justify-between;
+	bg-gradient-to-r from-green-950 via-emerald-900 to-green-950
+	border-b border-emerald-800/40
+	px-6 py-3.5
+	flex items-center justify-between shadow-md;
 }
 
 .header-brand {

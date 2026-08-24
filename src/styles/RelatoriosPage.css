@@ -1,9 +1,8 @@
 /* Hero */
 .relatorio-hero {
 	@apply rounded-2xl p-6
-	bg-gradient-to-r from-green-900 to-green-700
-	text-white
-	flex flex-col gap-4 w-full;
+	bg-gradient-to-r from-green-900 via-emerald-800 to-green-950
+	text-white flex flex-col gap-4 w-full border border-white/10 shadow-md;
 }
 
 .relatorio-hero__title {
