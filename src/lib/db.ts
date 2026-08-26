@@ -6,7 +6,7 @@ import type { ProdutoEstoque, CategoriaProduto, UnidadeMedida } from "@/types/pr
 
 export type { Cultura, Pulverizacao, Area, AreaCultura, ProdutoEstoque };
 
-const LOCAL_PRODUTOS_KEY = "pulveguard_produtos_estoque_v1";
+const LOCAL_PRODUTOS_KEY = import.meta.env.VITE_LOCAL_PRODUTOS_KEY;
 
 const PRODUTOS_INICIAIS_MOCK: ProdutoEstoque[] = [
   { id: "p1", nome: "HEAT", categoria: "Herbicida", quantidade_atual: 50, unidade: "L", estoque_minimo: 10 },
