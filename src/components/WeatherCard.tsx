@@ -78,7 +78,7 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 		<div
 			className={`weather-card-container ${forceWhiteText ? "dark" : "light"}`}
 		>
-			<div className="weather-card-header">
+			<div className={`weather-card-header ${forceWhiteText ? "dark" : "light"}`}>
 				<div className="weather-card-title-section">
 					<h3
 						className={`weather-card-title ${forceWhiteText ? "dark" : "light"}`}
