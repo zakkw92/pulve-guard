@@ -11,7 +11,6 @@ import {
 	Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ForecastItem } from "@/types/forecast-item.types";
 import "@/styles/WeatherCard.css";
 
@@ -60,13 +59,13 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 
 	if (error) {
 		return (
-			<div className="rounded-2xl border border-destructive/50 bg-destructive/10 p-6 text-sm text-destructive space-y-3">
+			<div className="weather-card-error">
 				<p>Não foi possível carregar a previsão do tempo: {error}</p>
 				<Button
 					variant="outline"
 					size="sm"
 					onClick={obterLocalizacaoGPS}
-					className="gap-2"
+					className="weather-card-error-button gap-2"
 				>
 					<Navigation className="h-3.5 w-3.5" />
 					Tentar minha localização novamente
@@ -150,34 +149,58 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 				)}
 			</div>
 
-			{/* Input para trocar cidade */}
+			{/* Modal para buscar cidade */}
 			{mostrarBusca && (
-				<form
-					onSubmit={handleSearchSubmit}
-					className="weather-card-search-form"
-				>
-					<Input
-						type="text"
-						placeholder="Digite o nome da cidade..."
-						value={buscaCidade}
-						onChange={(e) => setBuscaCidade(e.target.value)}
-						className={`weather-card-search-input ${forceWhiteText ? "dark" : "light"}`}
-						autoFocus
-					/>
-					<Button type="submit" size="sm" className="h-8 text-xs">
-						Buscar
-					</Button>
-				</form>
+				<div className={`weather-card-search-dialog active`}>
+					<div
+						className={`weather-card-search-modal ${forceWhiteText ? "dark" : "light"}`}
+					>
+						<button
+							type="button"
+							onClick={() => {
+								setMostrarBusca(false);
+								setBuscaCidade("");
+							}}
+							className={`weather-card-search-modal-close ${forceWhiteText ? "dark" : "light"}`}
+						>
+							✕
+						</button>
+						<h3
+							className={`weather-card-search-modal-header ${forceWhiteText ? "dark" : "light"}`}
+						>
+							<MapPin className="h-5 w-5" />
+							Selecionar Cidade
+						</h3>
+						<form
+							onSubmit={handleSearchSubmit}
+							className="weather-card-search-modal-form"
+						>
+							<input
+								type="text"
+								placeholder="Digite o nome da cidade..."
+								value={buscaCidade}
+								onChange={(e) => setBuscaCidade(e.target.value)}
+								className={`weather-card-search-modal-input ${forceWhiteText ? "dark" : "light"}`}
+								autoFocus
+							/>
+							<button
+								type="submit"
+								className="weather-card-search-modal-button"
+							>
+								Buscar
+							</button>
+						</form>
+					</div>
+				</div>
 			)}
 
-			{/* Informações detalhadas do momento */}
 			<div
 				className={`weather-card-details-grid ${forceWhiteText ? "dark" : "light"}`}
 			>
 				<div
 					className={`weather-card-detail-item ${forceWhiteText ? "dark" : "light"}`}
 				>
-					<Droplets className="weather-card-detail-icon text-blue-400" />
+					<Droplets className="weather-card-detail-icon weather-card-icon-humidity" />
 					<div>
 						<span
 							className={`weather-card-detail-label ${forceWhiteText ? "dark" : "light"}`}
@@ -195,7 +218,7 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 				<div
 					className={`weather-card-detail-item ${forceWhiteText ? "dark" : "light"}`}
 				>
-					<Wind className="weather-card-detail-icon text-teal-400" />
+					<Wind className="weather-card-detail-icon weather-card-icon-wind" />
 					<div>
 						<span
 							className={`weather-card-detail-label ${forceWhiteText ? "dark" : "light"}`}
@@ -213,7 +236,7 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 				<div
 					className={`weather-card-detail-item ${forceWhiteText ? "dark" : "light"}`}
 				>
-					<CloudRain className="weather-card-detail-icon text-indigo-400" />
+					<CloudRain className="weather-card-detail-icon weather-card-icon-rain" />
 					<div>
 						<span
 							className={`weather-card-detail-label ${forceWhiteText ? "dark" : "light"}`}
