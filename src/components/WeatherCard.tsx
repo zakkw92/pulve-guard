@@ -149,7 +149,6 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 				)}
 			</div>
 
-			{/* Modal para buscar cidade */}
 			{mostrarBusca && (
 				<div className={`weather-card-search-dialog active`}>
 					<div
@@ -252,7 +251,6 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 				</div>
 			</div>
 
-			{/* Próximos Dias */}
 			{previsao.length > 0 && (
 				<div className="weather-card-forecast-section">
 					<h4
