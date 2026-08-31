@@ -4,6 +4,27 @@ Todas as mudanças notáveis neste projeto são documentadas neste arquivo.
 
 ---
 
+## [v1.3.0] - 2026-08-31
+
+### ⚙️ Variáveis de Ambiente & Segurança
+- **Chaves de Configuração (`.env`)**: Isolamento de variáveis para a API de clima (`VITE_FORECAST_API_KEY`), chaves de consentimento LGPD (`VITE_CONSENT_KEY`) e cache de estoque (`VITE_LOCAL_PRODUTOS_KEY`).
+- **Escopo Autenticado (Supabase)**: Reescrita da camada de banco de dados (`src/lib/db.ts`) para garantir que todas as requisições de leitura e escrita respeitem rigidamente o *User ID* do usuário logado.
+
+### 🧩 Refatoração & Componentização UI
+- **Páginas Modulares**: Refatoração profunda das telas de **Relatórios**, **Estoque** e **Nova Irrigação** fragmentando-as em subcomponentes reutilizáveis (ex: `ProdutoDosagemSection`, `CulturaSection`, `AgendamentoSection`).
+- **Separação de CSS**: Extração de estilos *inline* massivos do Tailwind para arquivos `.css` dedicados (`WeatherCard.css`, `EstoquePage.css`, `CookieConsentBanner.css`, `CalculadoraCaldaDialog.css`), limpando a marcação JSX.
+- **Redesign do Clima**: Atualização visual e estrutural do `WeatherCard`, agora protegido por tipagem estrita via `forecast-item.types.ts`.
+
+### 🛡️ Resiliência & Tratamento de Erros
+- **Logs Centralizados**: Implementação de módulos utilitários de logs (`src/lib/logger.ts`) e validação de dados (`src/lib/validations.ts`) para melhor rastreabilidade de falhas no front-end.
+- **Estoque Offline (Fallback)**: Adicionado tratamento de erro seguro (`try/catch`) para a leitura do `localStorage`. Em caso de falha de conexão com o Supabase, o estoque é carregado do cache local sem causar quebra (*crash*) na interface.
+
+### 🐛 Manutenção & Limpeza de Código
+- **Sincronização de Lockfile**: Atualização automática do nome interno do projeto de `vite_react_shadcn_ts` para `pulve-guard` no `package-lock.json`.
+- **Artefatos e Código Morto**: Remoção do arquivo de ambiente local do Supabase commitado acidentalmente (`.branches/_current_branch`) e limpeza de tipagens obsoletas comentadas em `produto.types.ts`.
+
+---
+
 ## [v1.2.0] - 2026-08-24
 
 ### 📦 Controle de Estoque & Baixa Automática
