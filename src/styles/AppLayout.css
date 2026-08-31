@@ -19,7 +19,7 @@
 	rounded-xl
 	bg-primary
 	flex items-center justify-center
-	shadow-lg;
+	shadow-lg overflow-hidden bg-white p-1 rounded-xl border border-white/30 shadow-md flex items-center justify-center;
 }
 
 .header-logo-icon {

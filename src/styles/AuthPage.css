@@ -3,7 +3,7 @@
 }
 
 .auth-logo {
-	@apply gradient-header mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3;
+	@apply mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3;
 }
 
 .auth-logo__icon {

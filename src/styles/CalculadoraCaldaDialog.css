@@ -1,0 +1,75 @@
+/* Calculadora Calda Dialog Styles */
+
+.calculadora-dialog-content {
+  @apply max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6;
+}
+
+.calculadora-dialog-header {
+  @apply flex items-center gap-2 text-xl;
+}
+
+.calculadora-dialog-icon {
+  @apply h-5 w-5 text-primary;
+}
+
+.calculadora-form-grid {
+  @apply grid grid-cols-2 gap-3;
+}
+
+.calculadora-form-group {
+  @apply space-y-1;
+}
+
+.calculadora-form-label {
+  @apply text-xs font-medium;
+}
+
+.calculadora-form-input {
+  @apply w-full;
+}
+
+.calculadora-form-fullwidth {
+  @apply col-span-2;
+}
+
+/* Resultado */
+.calculadora-resultado-container {
+  @apply rounded-xl bg-muted/50 p-4 border space-y-3;
+}
+
+.calculadora-resultado-header {
+  @apply text-sm font-semibold text-primary flex items-center gap-1.5;
+}
+
+.calculadora-resultado-grid {
+  @apply grid grid-cols-2 gap-3 text-sm;
+}
+
+.calculadora-resultado-card {
+  @apply bg-background p-2.5 rounded-lg border;
+}
+
+.calculadora-resultado-label {
+  @apply text-xs text-muted-foreground block;
+}
+
+.calculadora-resultado-value {
+  @apply font-bold;
+}
+
+.calculadora-resultado-value--primary {
+  @apply text-primary;
+}
+
+/* Dialog Footer */
+.calculadora-dialog-footer {
+  @apply flex items-center justify-between sm:justify-between w-full pt-4 border-t;
+}
+
+.calculadora-button-pdf {
+  @apply gap-2 text-primary;
+}
+
+.calculadora-button-group {
+  @apply flex gap-2;
+}

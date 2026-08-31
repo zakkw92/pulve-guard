@@ -25,8 +25,9 @@ export default function AppLayout() {
     <div className="box_main">
       <header className="box_header">
         <div className="header-brand">
-          <div className="header-logo overflow-hidden bg-white p-1 rounded-xl border border-white/30 shadow-md flex items-center justify-center">
-            <img src="/Logo.png" alt="Pulve Guard Logo" width="48" height="48" loading="eager" fetchpriority="high" decoding="async" className="h-full w-full object-contain" />
+          <div className="header-logo">
+            <img src="/Logo.png" alt="Pulve Guard Logo" width="48" height="48" loading="eager" 
+            decoding="async" className="h-full w-full object-contain" />
           </div>
           <div>
             <h1 className="header-title">Pulve Guard</h1>
