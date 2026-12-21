@@ -28,7 +28,18 @@ export function calcularCalda(input: InputCalculoCalda): ResultadoCalculoCalda {
         capacidadeTanque 
     } = input;
 
-    if (areaHa <= 0 || volumePorHectare <= 0 || capacidadeTanque <= 0) {
+    if (
+        !Number.isFinite(areaHa) ||
+        !Number.isFinite(volumePorHectare) ||
+        !Number.isFinite(capacidadeTanque) ||
+        !Number.isFinite(dosagemProduto1Ha) ||
+        !Number.isFinite(dosagemProduto2Ha) ||
+        areaHa <= 0 ||
+        volumePorHectare <= 0 ||
+        capacidadeTanque <= 0 ||
+        dosagemProduto1Ha < 0 ||
+        dosagemProduto2Ha < 0
+    ) {
         return {
             volumeTotalAgua: 0,
             produto1Total: 0,
@@ -47,15 +58,22 @@ export function calcularCalda(input: InputCalculoCalda): ResultadoCalculoCalda {
     const volumeTotalAgua = areaHa * volumePorHectare;
     const produto1Total = areaHa * dosagemProduto1Ha;
     const produto2Total = areaHa * dosagemProduto2Ha;
-    const numeroTanques = Math.ceil(volumeTotalAgua / capacidadeTanque);
+
+    // Evita tanque fracionado fantasma por imprecisão de ponto flutuante (ex: 1.1 * 100 / 110)
+    const EPSILON = 1e-9;
+    const tanquesExatos = volumeTotalAgua / capacidadeTanque;
+    const inteiroMaisProximo = Math.round(tanquesExatos);
+    const ehMultiploExato = Math.abs(tanquesExatos - inteiroMaisProximo) < EPSILON;
+
+    const numeroTanques = ehMultiploExato ? inteiroMaisProximo : Math.ceil(tanquesExatos);
 
     // Cálculos da receita para o Tanque Cheio
     const produto1PorTanqueCheio = (capacidadeTanque / volumePorHectare) * dosagemProduto1Ha;
     const produto2PorTanqueCheio = (capacidadeTanque / volumePorHectare) * dosagemProduto2Ha;
 
     // Verificação da "Saideira" (Tanque Fracionado corrigido)
-    const restoVolume = volumeTotalAgua % capacidadeTanque;
-    const temTanqueFracionado = restoVolume > 0;
+    const restoVolume = ehMultiploExato ? 0 : volumeTotalAgua % capacidadeTanque;
+    const temTanqueFracionado = restoVolume > EPSILON;
 
     const volumeUltimoTanque = temTanqueFracionado 
         ? restoVolume 

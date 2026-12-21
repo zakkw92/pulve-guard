@@ -1,4 +1,4 @@
-# 🌿 Pulve Guard — Gestão Agrícola Inteligente
+# 🌿 Pulve Guard — Smart Agricultural Spraying & Inventory Platform
 
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -6,6 +6,18 @@
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://pulve-guard.vercel.app)
+
+### English Overview
+
+**Pulve Guard** is a full-stack web application for agricultural spraying operations: scheduling field applications, calculating spray-tank mixtures (including partial/remainder tanks), tracking agrochemical inventory with automatic stock deduction, checking real-time GPS weather conditions, and exporting management PDF reports.
+
+- **Stack:** React 18, TypeScript, Vite, TailwindCSS, Radix/shadcn UI, TanStack React Query, Recharts, jsPDF, Supabase (PostgreSQL + RLS), and Vitest.
+- **Quick Start:** Copy `.env.example` to `.env`, run `npm install`, then `npm run dev` (or `npm test` for unit tests).
+- **Active Roadmap:** Transactional/idempotent stock deduction & audit logs, weather-window safety rules (wind/rain thresholds), and expanded Vitest coverage across business logic.
+
+---
+
+### Visão Geral (PT-BR)
 
 **Pulve Guard** é uma plataforma web completa para gestão agrícola inteligente, agendamento de pulverizações, cálculo de calda, controle e baixa automática de estoque de insumos, monitoramento climático via GPS e emissão de relatórios gerenciais em PDF.
 

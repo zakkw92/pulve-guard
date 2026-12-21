@@ -52,4 +52,60 @@ describe("calcularCalda", () => {
     expect(res.produto1PorTanqueCheio).toBe(40);
     expect(res.produto1UltimoTanque).toBe(20);
   });
+
+  it("não deve criar tanque fracionado fantasma por imprecisão de ponto flutuante", () => {
+    const resUp = calcularCalda({
+      areaHa: 1.1,
+      volumePorHectare: 100,
+      dosagemProduto1Ha: 1,
+      capacidadeTanque: 110,
+    });
+    expect(resUp.numeroTanques).toBe(1);
+    expect(resUp.temTanqueFracionado).toBe(false);
+    expect(resUp.volumeUltimoTanque).toBe(110);
+
+    const resDown = calcularCalda({
+      areaHa: 2.3,
+      volumePorHectare: 100,
+      dosagemProduto1Ha: 1,
+      capacidadeTanque: 230,
+    });
+    expect(resDown.numeroTanques).toBe(1);
+    expect(resDown.temTanqueFracionado).toBe(false);
+    expect(resDown.volumeUltimoTanque).toBe(230);
+  });
+
+  it("deve calcular corretamente quando o volume total é menor que um tanque cheio", () => {
+    const res = calcularCalda({
+      areaHa: 5,
+      volumePorHectare: 100,
+      dosagemProduto1Ha: 2,
+      capacidadeTanque: 2000,
+    });
+    expect(res.volumeTotalAgua).toBe(500);
+    expect(res.numeroTanques).toBe(1);
+    expect(res.temTanqueFracionado).toBe(true);
+    expect(res.volumeUltimoTanque).toBe(500);
+    expect(res.produto1UltimoTanque).toBe(10);
+  });
+
+  it("deve rejeitar dosagens negativas ou valores não finitos", () => {
+    expect(
+      calcularCalda({
+        areaHa: 10,
+        volumePorHectare: 100,
+        dosagemProduto1Ha: -1,
+        capacidadeTanque: 1000,
+      }).numeroTanques,
+    ).toBe(0);
+
+    expect(
+      calcularCalda({
+        areaHa: Number.NaN,
+        volumePorHectare: 100,
+        dosagemProduto1Ha: 1,
+        capacidadeTanque: 1000,
+      }).numeroTanques,
+    ).toBe(0);
+  });
 });
