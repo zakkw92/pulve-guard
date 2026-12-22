@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_17-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Gemini](https://img.shields.io/badge/Gemini_API-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
+[![Gemini](https://img.shields.io/badge/Gemini_API-3.5_Flash_Lite-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
 [![Vercel](https://img.shields.io/badge/Vercel-Production-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://pulve-guard.vercel.app)
 
 **Pulve Guard** é uma plataforma web **PWA** para gestão operacional de pulverizações no campo: importação de **Ficha de Campo / Receituário em PDF ou foto**, cálculo de **mistura de tanque** com cobertura parcial (%) e receita de tanque cheio + saideira, agendamento por **voz ou texto**, controle atômico de estoque por **foto de rótulo/NF**, avaliação climática em tempo real, relatórios em PDF, **operação offline no talhão** e **Modo Campo** de alto contraste sob sol forte.
@@ -82,7 +82,7 @@ flowchart LR
 
   subgraph Services["Serviços Externos (Server-Only Keys)"]
     OWM["OpenWeatherMap"]
-    GEM["Gemini 2.5 Flash"]
+    GEM["Gemini 3.5 Flash Lite"]
   end
 
   subgraph Supa["Supabase (sa-east-1)"]
@@ -120,8 +120,8 @@ VITE_API_URL=
 ```env
 GEMINI_API_KEY=<sua-chave-google-ai-studio>
 OPENWEATHER_API_KEY=<sua-chave-openweathermap>
-# Opcional (padrão: gemini-2.5-flash)
-GEMINI_MODEL=gemini-2.5-flash
+# Opcional (padrão: gemini-3.5-flash-lite)
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 ---

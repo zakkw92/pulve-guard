@@ -63,7 +63,7 @@ export async function callGemini(
 		};
 	}
 
-	const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+	const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 	const parts: Array<Record<string, unknown>> = [{ text: options.prompt }];
 	if (options.inlineData) {
 		parts.push({ inlineData: options.inlineData });
