@@ -20,7 +20,7 @@ import {
 	avaliarJanelaPulverizacao,
 	encontrarMelhorJanela,
 } from "@/lib/janelaPulverizacao";
-import { api, hasExternalApi } from "@/services/api";
+import { api } from "@/services/api";
 import "@/styles/WeatherCard.css";
 
 interface WeatherCardProps {
@@ -72,12 +72,6 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 
 	const handleAnalisarComIA = async () => {
 		if (!climaAtual || !avaliacaoAtual) return;
-		if (!hasExternalApi) {
-			setIaErro(
-				"Configure VITE_API_URL no ambiente para habilitar a recomendação detalhada com Gemini IA.",
-			);
-			return;
-		}
 		setIaLoading(true);
 		setIaErro(null);
 		try {
@@ -361,22 +355,37 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 
 					{avaliacaoAtual.status !== "ideal" && melhorJanela && (
 						<p className="weather-card-spray-best">
-							Melhor janela prevista:{" "}
-							<strong>
-								{new Date(melhorJanela.item.dt * 1000).toLocaleDateString(
-									"pt-BR",
-									{ weekday: "short", day: "2-digit" },
-								)}
-							</strong>{" "}
-							({melhorJanela.avaliacao.titulo.toLowerCase()}, índice{" "}
-							{melhorJanela.avaliacao.score}/100)
+							{melhorJanela.avaliacao.status === "evitar" ? (
+								<>
+									Nenhuma janela favorável nos próximos dias (menos crítica:{" "}
+									<strong>
+										{new Date(melhorJanela.item.dt * 1000).toLocaleDateString(
+											"pt-BR",
+											{ weekday: "short", day: "2-digit" },
+										)}
+									</strong>
+									, índice {melhorJanela.avaliacao.score}/100)
+								</>
+							) : (
+								<>
+									Melhor janela prevista:{" "}
+									<strong>
+										{new Date(melhorJanela.item.dt * 1000).toLocaleDateString(
+											"pt-BR",
+											{ weekday: "short", day: "2-digit" },
+										)}
+									</strong>{" "}
+									({melhorJanela.avaliacao.titulo.toLowerCase()}, índice{" "}
+									{melhorJanela.avaliacao.score}/100)
+								</>
+							)}
 						</p>
 					)}
 
 					<div className="weather-card-ai-bar">
 						<input
 							type="text"
-							placeholder="Defensivo opcional (ex: Glifosato)"
+							placeholder="Defensivo (opcional)"
 							value={produtoAnalise}
 							onChange={(e) => setProdutoAnalise(e.target.value)}
 							className={`weather-card-ai-input ${forceWhiteText ? "dark" : "light"}`}

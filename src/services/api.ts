@@ -5,7 +5,9 @@ const RAW_API_URL = import.meta.env.VITE_API_URL?.trim();
 
 export const hasExternalApi = Boolean(RAW_API_URL);
 
-const API_BASE_URL = (RAW_API_URL || "http://localhost:3003/api").replace(/\/$/, "");
+const API_BASE_URL = (
+  RAW_API_URL || (import.meta.env.DEV ? "http://localhost:3003/api" : "/api")
+).replace(/\/$/, "");
 
 export class ApiError extends Error {
   statusCode: number;
