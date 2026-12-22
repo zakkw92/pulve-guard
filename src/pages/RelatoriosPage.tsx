@@ -146,7 +146,7 @@ export default function RelatoriosPage() {
 	}
 
 	return (
-		<div className="space-y-6 flex items-center flex-col min-w-[75vw]">
+		<div className="relatorios-shell">
 			<RelatorioHeader
 				startDate={startDate}
 				endDate={endDate}
@@ -176,23 +176,24 @@ export default function RelatoriosPage() {
 				/>
 				<StatCard
 					icon={TrendingUp}
-					label="Conclusão"
+					label="Taxa de conclusão"
 					value={`${taxaConclusao}%`}
 					color="info"
+					progress={taxaConclusao}
 				/>
 			</div>
 
-			<Card className="w-full rounded-2xl border-emerald-500/30 bg-emerald-950/20">
-				<CardContent className="p-4 space-y-3">
+			<Card className="relatorio-ai-card">
+				<CardContent className="p-4 sm:p-5 space-y-3">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<div className="flex items-center gap-2">
-							<Sparkles className="h-4 w-4 text-emerald-500 shrink-0" />
-							<h3 className="text-sm font-semibold">
-								Diagnóstico Executivo com IA
+						<div className="flex flex-wrap items-center gap-2">
+							<Sparkles className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+							<h3 className="text-sm font-semibold text-foreground">
+								Diagnóstico executivo com IA
 							</h3>
 							{estoqueAlerta.length > 0 && (
-								<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-									<AlertTriangle className="h-3 w-3" />
+								<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+									<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
 									{estoqueAlerta.length} insumo(s) em alerta
 								</span>
 							)}
@@ -204,25 +205,25 @@ export default function RelatoriosPage() {
 							className="gap-1.5"
 						>
 							{iaLoading ? (
-								<Loader2 className="h-3.5 w-3.5 animate-spin" />
+								<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 							) : (
-								<Sparkles className="h-3.5 w-3.5" />
+								<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
 							)}
 							{iaLoading
 								? "Analisando..."
 								: diagnosticoIa
-									? "Atualizar Diagnóstico"
-									: "Gerar Diagnóstico IA"}
+									? "Atualizar diagnóstico"
+									: "Gerar diagnóstico IA"}
 						</Button>
 					</div>
 
 					{diagnosticoIa ? (
-						<p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">
+						<p className="text-sm leading-relaxed whitespace-pre-line text-foreground">
 							{diagnosticoIa}
 						</p>
 					) : (
-						<p className="text-xs text-muted-foreground">
-							Cruza suas pulverizações do período com o estoque atual para destacar gargalos e prioridades (também entra no PDF ao exportar).
+						<p className="text-sm text-muted-foreground">
+							Cruza as pulverizações do período com os saldos em estoque para destacar gargalos e prioridades. Quando gerado, entra automaticamente no PDF.
 						</p>
 					)}
 				</CardContent>
@@ -231,16 +232,16 @@ export default function RelatoriosPage() {
 			{total === 0 ? (
 				<EmptyState />
 			) : (
-				<Card className="flex flex-wrap gap-5 bg-transparent border-none">
+				<div className="relatorio-insights-grid">
 					<Suspense
 						fallback={
-							<div className="flex-1 min-w-[280px] h-64 rounded-2xl bg-muted/40 animate-pulse" />
+							<div className="h-[360px] rounded-2xl bg-muted/60 animate-pulse" />
 						}
 					>
 						<PulverizacoesChart data={barData} />
 					</Suspense>
 					<RankingCulturas culturas={porCultura} />
-				</Card>
+				</div>
 			)}
 		</div>
 	);

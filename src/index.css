@@ -50,12 +50,63 @@
     --warning-foreground: 0 0% 100%;
     --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
+
+    /* Report surface tokens */
+    --surface-hero: 156 54% 17%;
+    --surface-hero-accent: 147 50% 24%;
+    --surface-ai: 144 38% 95%;
+    --surface-ai-border: 144 42% 72%;
+  }
+
+  /* Modo Campo: alto contraste fosco para leitura sob sol forte */
+  html[data-theme="campo"] {
+    --background: 0 0% 100%;
+    --foreground: 145 45% 5%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 145 45% 5%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 145 45% 5%;
+
+    --primary: 145 72% 17%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 135 20% 91%;
+    --secondary-foreground: 145 50% 6%;
+
+    --muted: 130 14% 92%;
+    --muted-foreground: 145 25% 18%;
+
+    --accent: 45 96% 42%;
+    --accent-foreground: 145 45% 5%;
+
+    --destructive: 0 84% 38%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 145 35% 16%;
+    --input: 145 35% 16%;
+    --ring: 145 72% 17%;
+
+    --success: 145 76% 22%;
+    --warning: 32 95% 32%;
+    --info: 205 90% 28%;
+
+    --surface-hero: 145 62% 12%;
+    --surface-hero-accent: 145 62% 12%;
+    --surface-ai: 0 0% 100%;
+    --surface-ai-border: 145 62% 16%;
   }
 }
 
 @layer base {
   * {
     @apply border-border;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
   }
 
   body {
@@ -74,10 +125,63 @@
     background-attachment: fixed;
     opacity: 0.8;
     z-index: -2;
-    transition: background-image 1s ease;
+    transition: opacity 0.25s ease;
   }
 
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
 
+  /* Ajustes estruturais do Modo Campo (sem imagem de fundo, bordas nítidas e toque >= 44px) */
+  html[data-theme="campo"] body {
+    background-color: hsl(var(--background));
+    font-size: 16px;
+  }
+
+  html[data-theme="campo"] body::before {
+    opacity: 0 !important;
+  }
+
+  html[data-theme="campo"] :where(button, input, select, [role="combobox"]) {
+    min-height: 44px;
+  }
+
+  html[data-theme="campo"] .rounded-2xl,
+  html[data-theme="campo"] .rounded-xl {
+    border-width: 2px;
+  }
+
+  html[data-theme="campo"] .box_header {
+    background: hsl(var(--surface-hero));
+    border-bottom: 3px solid hsl(var(--accent));
+  }
+
+  html[data-theme="campo"] .bottom-nav {
+    border-top: 2px solid hsl(var(--border));
+    background-color: hsl(var(--card));
+  }
+
+  html[data-theme="campo"] .nav-tab--active {
+    background-color: hsl(var(--secondary));
+    font-weight: 700;
+  }
+
+  html[data-theme="campo"] :where(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid hsl(var(--accent));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer utilities {

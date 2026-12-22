@@ -1,61 +1,129 @@
-/* Hero */
+/* Container principal centrado e limitado */
+.relatorios-shell {
+	@apply w-full max-w-6xl mx-auto flex flex-col gap-5;
+}
+
+/* Cabeçalho operacional */
 .relatorio-hero {
-	@apply rounded-2xl p-6
-	bg-gradient-to-r from-green-900 via-emerald-800 to-green-950
-	text-white flex flex-col gap-4 w-full border border-white/10 shadow-md;
+	background: linear-gradient(
+		135deg,
+		hsl(var(--surface-hero)) 0%,
+		hsl(var(--surface-hero-accent)) 100%
+	);
+	@apply rounded-2xl p-5 sm:p-6 text-primary-foreground flex flex-col gap-4 w-full border border-white/15 shadow-sm;
+}
+
+.relatorio-hero__top {
+	@apply flex flex-wrap items-start justify-between gap-3;
 }
 
 .relatorio-hero__title {
-	@apply text-2xl font-bold leading-none;
+	@apply text-2xl sm:text-3xl font-bold tracking-tight leading-tight;
+	overflow-wrap: break-word;
+	min-width: 0;
 }
 
 .relatorio-hero__subtitle {
-	@apply text-sm text-white/60 mt-1;
+	@apply text-sm text-primary-foreground/80 mt-1;
+}
+
+.relatorio-hero__controls {
+	@apply flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/15;
+}
+
+.relatorio-hero__presets {
+	@apply flex items-center gap-1.5 flex-wrap;
+}
+
+.relatorio-preset-btn {
+	@apply px-3 py-1.5 rounded-lg text-xs font-semibold border border-white/20 bg-white/10 text-primary-foreground hover:bg-white/20 transition-colors cursor-pointer;
+}
+
+.relatorio-preset-btn--active {
+	@apply bg-white text-zinc-950 border-white hover:bg-white/90;
 }
 
 .relatorio-hero__pickers {
 	@apply flex items-center gap-2 flex-wrap;
 }
 
-.relatorio-hero__arrow {
-	@apply text-white/50 text-lg;
+.relatorio-hero__sep {
+	@apply text-primary-foreground/70 text-sm font-medium;
 }
 
-/* Stat grid */
+.relatorio-pdf-btn {
+	@apply bg-white text-zinc-950 hover:bg-white/90 border border-white font-semibold gap-2 transition-colors;
+}
+
+/* KPI strip */
 .stat-grid {
-	@apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full;
+	@apply grid grid-cols-2 lg:grid-cols-4 gap-3 w-full;
+}
+
+.stat-card {
+	@apply rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md;
 }
 
 .stat-card__content {
-	@apply p-6 flex flex-col items-start gap-3;
+	@apply p-4 sm:p-5 flex flex-col gap-3;
+}
+
+.stat-card__row {
+	@apply flex items-center justify-between gap-2;
 }
 
 .stat-card__icon-wrap {
-	@apply h-10 w-10 mt-3 rounded-xl flex items-center justify-center;
+	@apply h-9 w-9 rounded-xl flex items-center justify-center shrink-0;
 }
 
 .stat-card__icon-wrap--primary {
-	@apply bg-primary/10 text-primary;
+	background-color: hsl(var(--primary) / 0.12);
+	color: hsl(var(--primary));
 }
 
 .stat-card__icon-wrap--success {
-	@apply bg-green-500/10 text-green-600;
+	background-color: hsl(var(--success) / 0.14);
+	color: hsl(var(--success));
 }
 
 .stat-card__icon-wrap--warning {
-	@apply bg-yellow-500/10 text-yellow-600;
+	background-color: hsl(var(--warning) / 0.15);
+	color: hsl(var(--warning));
 }
 
 .stat-card__icon-wrap--info {
-	@apply bg-blue-500/10 text-blue-600;
+	background-color: hsl(var(--info) / 0.14);
+	color: hsl(var(--info));
 }
 
 .stat-card__value {
-	@apply text-2xl font-bold text-foreground leading-none;
+	@apply text-2xl sm:text-3xl font-bold text-foreground leading-none tracking-tight;
+	font-variant-numeric: tabular-nums;
 }
 
 .stat-card__label {
-	@apply text-xs text-muted-foreground font-medium;
+	@apply text-sm text-muted-foreground font-medium;
+}
+
+.stat-card__bar {
+	@apply h-1.5 w-full rounded-full bg-muted overflow-hidden;
+}
+
+.stat-card__bar-fill {
+	@apply h-full rounded-full;
+	background-color: hsl(var(--info));
+}
+
+/* Card de Diagnóstico IA */
+.relatorio-ai-card {
+	background-color: hsl(var(--surface-ai));
+	border-color: hsl(var(--surface-ai-border));
+	@apply w-full rounded-2xl border shadow-sm;
+}
+
+/* Grid assimétrico de gráfico + ranking (sem card dentro de card) */
+.relatorio-insights-grid {
+	@apply grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-4 w-full items-start;
 }
 
 /* Bar chart principal */
@@ -63,17 +131,25 @@
 	@apply h-[300px];
 }
 
+.chart-legend {
+	@apply flex items-center gap-4 text-xs text-muted-foreground font-medium;
+}
+
+.chart-legend__swatch {
+	@apply inline-block h-2.5 w-2.5 rounded-sm mr-1.5 align-middle;
+}
+
 /* Empty state */
 .empty-state {
-	@apply flex flex-col items-center justify-center gap-3 py-16 text-center min-h-[300px] w-full;
+	@apply flex flex-col items-center justify-center gap-3 py-16 text-center min-h-[280px] w-full;
 }
 
 .empty-state__icon-wrap {
-	@apply h-16 w-16 rounded-2xl bg-muted flex items-center justify-center;
+	@apply h-14 w-14 rounded-2xl bg-muted flex items-center justify-center;
 }
 
 .empty-state__icon {
-	@apply h-8 w-8 text-muted-foreground;
+	@apply h-7 w-7 text-muted-foreground;
 }
 
 .empty-state__title {
@@ -81,16 +157,16 @@
 }
 
 .empty-state__sub {
-	@apply text-sm text-muted-foreground max-w-xs;
+	@apply text-sm text-muted-foreground max-w-sm;
 }
 
 /* Ranking */
 .ranking-item {
-	@apply flex flex-col gap-1.5;
+	@apply flex flex-col gap-1.5 pb-3 border-b border-border/60 last:border-b-0 last:pb-0;
 }
 
 .ranking-item__header {
-	@apply flex items-center gap-2;
+	@apply flex items-center gap-2.5;
 }
 
 .ranking-item__avatar {
@@ -98,11 +174,12 @@
 }
 
 .ranking-item__name {
-	@apply text-sm font-semibold text-foreground flex-1;
+	@apply text-sm font-semibold text-foreground flex-1 truncate;
 }
 
 .ranking-item__pct {
 	@apply text-sm font-bold text-foreground;
+	font-variant-numeric: tabular-nums;
 }
 
 .ranking-item__bar-track {
@@ -110,18 +187,19 @@
 }
 
 .ranking-item__bar-fill {
-	@apply h-full rounded-full transition-all duration-500;
+	@apply h-full rounded-full transition-opacity duration-200;
 }
 
 .ranking-item__stats {
-	@apply flex gap-3 text-xs text-muted-foreground;
+	@apply flex gap-3 text-xs text-muted-foreground font-medium;
+	font-variant-numeric: tabular-nums;
 }
 
 /* DatePicker button */
 .date-picker-btn {
-	@apply justify-start text-left font-normal gap-2 bg-white/10 border-white/20 text-black hover:bg-white/20 hover:text-white flex-1 min-w-[140px];
+	@apply justify-start text-left font-medium gap-2 bg-white/15 border-white/25 text-primary-foreground hover:bg-white/25 hover:text-primary-foreground transition-colors;
 }
 
 .date-picker-btn__label {
-	@apply text-xs text-white;
+	@apply text-xs text-primary-foreground/80;
 }

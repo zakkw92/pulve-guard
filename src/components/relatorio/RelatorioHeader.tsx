@@ -6,7 +6,14 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { CalendarIcon, FileText } from "lucide-react";
-import { format } from "date-fns";
+import {
+	format,
+	subDays,
+	startOfMonth,
+	endOfMonth,
+	startOfYear,
+	isSameDay,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 
@@ -25,36 +32,78 @@ export function RelatorioHeader({
 	onEndDateChange,
 	onDownloadPDF,
 }: Props) {
+	const hoje = new Date();
+	const presets = [
+		{ id: "7d", label: "7 dias", start: subDays(hoje, 6), end: hoje },
+		{ id: "30d", label: "30 dias", start: subDays(hoje, 29), end: hoje },
+		{
+			id: "mes",
+			label: "Este mês",
+			start: startOfMonth(hoje),
+			end: endOfMonth(hoje),
+		},
+		{ id: "ano", label: "Este ano", start: startOfYear(hoje), end: hoje },
+	];
+
 	return (
-		<div className="relatorio-hero">
-			<div>
-				<h2 className="relatorio-hero__title">Relatórios</h2>
-				<p className="relatorio-hero__subtitle">
-					Visão geral das operações agrícolas
-				</p>
-			</div>
-			<div className="relatorio-hero__pickers flex flex-wrap items-center gap-2">
-				<DatePicker
-					label="De"
-					date={startDate}
-					onSelect={onStartDateChange}
-				/>
-				<span className="relatorio-hero__arrow">→</span>
-				<DatePicker
-					label="Até"
-					date={endDate}
-					onSelect={onEndDateChange}
-				/>
+		<section className="relatorio-hero" aria-label="Filtros do relatório">
+			<div className="relatorio-hero__top">
+				<div className="min-w-0">
+					<h2 className="relatorio-hero__title">Relatórios de Operações</h2>
+					<p className="relatorio-hero__subtitle">
+						Período de {format(startDate, "dd/MM/yyyy")} a{" "}
+						{format(endDate, "dd/MM/yyyy")}
+					</p>
+				</div>
 				<Button
-					variant="outline"
-					className="bg-white/15 hover:bg-white/25 text-white border-white/30 gap-2 font-semibold transition-all"
+					type="button"
+					className="relatorio-pdf-btn"
 					onClick={onDownloadPDF}
 				>
-					<FileText className="h-4 w-4 text-white" />
-					Baixar PDF
+					<FileText className="h-4 w-4" aria-hidden="true" />
+					Exportar PDF
 				</Button>
 			</div>
-		</div>
+
+			<div className="relatorio-hero__controls">
+				<div className="relatorio-hero__presets" role="group" aria-label="Atalhos de período">
+					{presets.map((preset) => {
+						const active =
+							isSameDay(startDate, preset.start) &&
+							isSameDay(endDate, preset.end);
+						return (
+							<button
+								key={preset.id}
+								type="button"
+								onClick={() => {
+									onStartDateChange(preset.start);
+									onEndDateChange(preset.end);
+								}}
+								className={`relatorio-preset-btn ${active ? "relatorio-preset-btn--active" : ""}`}
+							>
+								{preset.label}
+							</button>
+						);
+					})}
+				</div>
+
+				<div className="relatorio-hero__pickers">
+					<DatePicker
+						label="De"
+						date={startDate}
+						onSelect={onStartDateChange}
+					/>
+					<span className="relatorio-hero__sep" aria-hidden="true">
+						a
+					</span>
+					<DatePicker
+						label="Até"
+						date={endDate}
+						onSelect={onEndDateChange}
+					/>
+				</div>
+			</div>
+		</section>
 	);
 }
 
@@ -70,15 +119,10 @@ function DatePicker({
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
-				<Button
-					variant="outline"
-					className="date-picker-btn text-white"
-				>
-					<CalendarIcon className="h-4 w-4 text-white" />
-					<span className="date-picker-btn__label text-white">
-						{label}:
-					</span>
-					{format(date, "dd/MM/yyyy")}
+				<Button variant="outline" size="sm" className="date-picker-btn">
+					<CalendarIcon className="h-4 w-4" aria-hidden="true" />
+					<span className="date-picker-btn__label">{label}</span>
+					<span>{format(date, "dd/MM/yyyy")}</span>
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent className="w-auto p-0" align="start">

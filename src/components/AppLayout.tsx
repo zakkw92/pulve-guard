@@ -1,8 +1,9 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { CalendarDays, Leaf, ListChecks, BarChart3, LogOut, MapPin, Package } from "lucide-react";
+import { CalendarDays, Leaf, ListChecks, BarChart3, LogOut, MapPin, Package, Sun, Contrast } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth.hook";
 import { useDynamicBackground } from "@/hooks/use-dynamic-background.hook";
+import { useFieldMode } from "@/hooks/useFieldMode";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import "@/styles/AppLayout.css";
 
@@ -19,6 +20,7 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { signOut } = useAuth();
+  const { fieldMode, toggleFieldMode } = useFieldMode();
   useDynamicBackground();
 
   return (
@@ -36,6 +38,23 @@ export default function AppLayout() {
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            onClick={toggleFieldMode}
+            aria-pressed={fieldMode}
+            title={fieldMode ? "Desativar Modo Campo (alto contraste)" : "Ativar Modo Campo (alto contraste sob sol forte)"}
+            className={`header-field-toggle ${fieldMode ? "header-field-toggle--active" : ""}`}
+          >
+            {fieldMode ? (
+              <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {fieldMode ? "Modo Campo: ON" : "Modo Campo"}
+            </span>
+          </button>
+
           <div className="header-status">
             <span className="status-dot" />
             Online
@@ -60,7 +79,9 @@ export default function AppLayout() {
             return (
               <button
                 key={tab.path}
+                type="button"
                 onClick={() => navigate(tab.path)}
+                aria-current={active ? "page" : undefined}
                 className={`nav-tab ${active ? "nav-tab--active" : ""}`}
               >
                 <tab.icon className="nav-tab-icon" />
