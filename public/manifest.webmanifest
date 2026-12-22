@@ -1,0 +1,26 @@
+{
+  "name": "Pulve Guard — Gestão Agrícola",
+  "short_name": "Pulve Guard",
+  "description": "Controle operacional de pulverizações agrícolas, receita de calda, estoque e clima no campo.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F3EC",
+  "theme_color": "#143D2B",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/Logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

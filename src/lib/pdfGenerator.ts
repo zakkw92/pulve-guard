@@ -4,15 +4,36 @@ import { ptBR } from "date-fns/locale";
 import type { ResultadoCalculoCalda } from "./calculoCalda";
 import type { Pulverizacao, Cultura } from "./db";
 
+export interface ProdutoPdfCalda {
+    nome: string;
+    dosagemHa: string;
+    unidade?: string;
+    porTanqueCheio: number;
+    ultimoTanque: number;
+    total: number;
+}
+
 export interface DadosPdfCalda {
     areaHa: string;
     volumePorHectare: string;
     capacidadeTanque: string;
-    nomeProduto1: string;
-    dosagemProduto1Ha: string;
+    nomeProduto1?: string;
+    dosagemProduto1Ha?: string;
     nomeProduto2?: string;
     dosagemProduto2Ha?: string;
-    resultado: ResultadoCalculoCalda;
+    produtos?: ProdutoPdfCalda[];
+    resultado: {
+        volumeTotalAgua: number;
+        numeroTanques: number;
+        temTanqueFracionado: boolean;
+        volumeUltimoTanque: number;
+        produto1PorTanqueCheio?: number;
+        produto1UltimoTanque?: number;
+        produto1Total?: number;
+        produto2PorTanqueCheio?: number;
+        produto2UltimoTanque?: number;
+        produto2Total?: number;
+    };
 }
 
 export function gerarPdfCalda(dados: DadosPdfCalda) {
@@ -24,8 +45,35 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
         dosagemProduto1Ha,
         nomeProduto2,
         dosagemProduto2Ha,
+        produtos,
         resultado,
     } = dados;
+
+    const listaProdutos: ProdutoPdfCalda[] =
+        produtos && produtos.length > 0
+            ? produtos
+            : [
+                  {
+                      nome: nomeProduto1 || "Produto 1",
+                      dosagemHa: dosagemProduto1Ha || "0",
+                      unidade: "L-kg",
+                      porTanqueCheio: resultado.produto1PorTanqueCheio ?? 0,
+                      ultimoTanque: resultado.produto1UltimoTanque ?? 0,
+                      total: resultado.produto1Total ?? 0,
+                  },
+                  ...(Number(dosagemProduto2Ha) > 0
+                      ? [
+                            {
+                                nome: nomeProduto2 || "Produto 2",
+                                dosagemHa: dosagemProduto2Ha || "0",
+                                unidade: "L-kg",
+                                porTanqueCheio: resultado.produto2PorTanqueCheio ?? 0,
+                                ultimoTanque: resultado.produto2UltimoTanque ?? 0,
+                                total: resultado.produto2Total ?? 0,
+                            },
+                        ]
+                      : []),
+              ];
 
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -76,11 +124,17 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
 
     y += 34;
 
-    // Seção 2: Tabela de Produtos
+    // Seção 2: Tabela de Produtos (suporta mistura de tanque)
     doc.setTextColor(27, 77, 62);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
-    doc.text("2. Receita e Dosagem dos Produtos", 15, y);
+    doc.text(
+        listaProdutos.length > 1
+            ? `2. Mistura de Tanque (${listaProdutos.length} produtos)`
+            : "2. Receita e Dosagem do Produto",
+        15,
+        y,
+    );
     y += 5;
 
     // Cabeçalho da Tabela
@@ -97,27 +151,10 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
 
     y += 8;
 
-    // Linha 1: Produto 1
-    doc.setFillColor(255, 255, 255);
-    doc.rect(15, y, pageWidth - 30, 10, "F");
-    doc.setDrawColor(230, 230, 230);
-    doc.line(15, y + 10, pageWidth - 15, y + 10);
-
-    doc.setTextColor(40, 40, 40);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.text(nomeProduto1 || "Produto 1", 20, y + 6.5);
-
-    doc.setFont("helvetica", "normal");
-    doc.text(`${dosagemProduto1Ha || "0"} L-kg/ha`, 75, y + 6.5);
-    doc.text(`${resultado.produto1PorTanqueCheio.toFixed(2)} L-kg`, 115, y + 6.5);
-    doc.text(`${resultado.produto1Total.toFixed(2)} L-kg`, 162, y + 6.5);
-
-    y += 10;
-
-    // Linha 2: Produto 2 (se houver)
-    if (Number(dosagemProduto2Ha) > 0) {
-        doc.setFillColor(248, 250, 248);
+    listaProdutos.forEach((prod, idx) => {
+        const isEven = idx % 2 === 0;
+        const unit = prod.unidade || "L-kg";
+        doc.setFillColor(isEven ? 255 : 248, isEven ? 255 : 250, isEven ? 255 : 248);
         doc.rect(15, y, pageWidth - 30, 10, "F");
         doc.setDrawColor(230, 230, 230);
         doc.line(15, y + 10, pageWidth - 15, y + 10);
@@ -125,15 +162,15 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
         doc.setTextColor(40, 40, 40);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
-        doc.text(nomeProduto2 || "Produto 2", 20, y + 6.5);
+        doc.text(prod.nome.slice(0, 28), 20, y + 6.5);
 
         doc.setFont("helvetica", "normal");
-        doc.text(`${dosagemProduto2Ha} L-kg/ha`, 75, y + 6.5);
-        doc.text(`${resultado.produto2PorTanqueCheio.toFixed(2)} L-kg`, 115, y + 6.5);
-        doc.text(`${resultado.produto2Total.toFixed(2)} L-kg`, 162, y + 6.5);
+        doc.text(`${prod.dosagemHa} ${unit}/ha`, 75, y + 6.5);
+        doc.text(`${prod.porTanqueCheio.toFixed(2)} ${unit}`, 115, y + 6.5);
+        doc.text(`${prod.total.toFixed(2)} ${unit}`, 162, y + 6.5);
 
         y += 10;
-    }
+    });
 
     y += 8;
 
@@ -145,29 +182,44 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
     y += 5;
 
     const tanquesCheiosCount = resultado.temTanqueFracionado ? resultado.numeroTanques - 1 : resultado.numeroTanques;
-    const planoHeight = (tanquesCheiosCount > 0 && resultado.temTanqueFracionado) ? 36 : 22;
+    const textoCheio = `Adicionar ${capacidadeTanque} L de água + ${listaProdutos
+        .map((p) => `${p.porTanqueCheio.toFixed(2)} ${p.unidade || "L-kg"} de ${p.nome}`)
+        .join(" + ")}`;
+    const textoSaideira = `Adicionar ${Math.round(resultado.volumeUltimoTanque)} L de água + ${listaProdutos
+        .map((p) => `${p.ultimoTanque.toFixed(2)} ${p.unidade || "L-kg"} de ${p.nome}`)
+        .join(" + ")}`;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    const linhasCheio = tanquesCheiosCount > 0 ? (doc.splitTextToSize(textoCheio, pageWidth - 40) as string[]) : [];
+    const linhasSaideira = resultado.temTanqueFracionado ? (doc.splitTextToSize(textoSaideira, pageWidth - 40) as string[]) : [];
+
+    const blocoCheioH = tanquesCheiosCount > 0 ? 8 + linhasCheio.length * 4.5 : 0;
+    const blocoSaideiraH = resultado.temTanqueFracionado ? 8 + linhasSaideira.length * 4.5 : 0;
+    const planoHeight = Math.max(20, 6 + blocoCheioH + blocoSaideiraH + (blocoCheioH && blocoSaideiraH ? 4 : 0));
 
     doc.setDrawColor(220, 225, 220);
     doc.setFillColor(248, 250, 248);
     doc.roundedRect(15, y, pageWidth - 30, planoHeight, 3, 3, "FD");
 
     doc.setTextColor(60, 64, 67);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
+    let cursorY = y + 7;
 
     if (tanquesCheiosCount > 0) {
         doc.setFont("helvetica", "bold");
-        doc.text(`• ${tanquesCheiosCount} Tanque(s) Cheio(s) de ${capacidadeTanque} L:`, 20, y + 7);
+        doc.text(`• ${tanquesCheiosCount} Tanque(s) Cheio(s) de ${capacidadeTanque} L:`, 20, cursorY);
+        cursorY += 5.5;
         doc.setFont("helvetica", "normal");
-        doc.text(`Adicionar ${capacidadeTanque} L de água + ${resultado.produto1PorTanqueCheio.toFixed(2)} L-kg de ${nomeProduto1 || "P1"}${Number(dosagemProduto2Ha) > 0 ? ` + ${resultado.produto2PorTanqueCheio.toFixed(2)} L-kg de ${nomeProduto2 || "P2"}` : ""}`, 20, y + 13);
+        doc.text(linhasCheio, 20, cursorY);
+        cursorY += linhasCheio.length * 4.5 + 3;
     }
 
     if (resultado.temTanqueFracionado) {
-        const posYFrac = y + (tanquesCheiosCount > 0 ? 21 : 7);
         doc.setFont("helvetica", "bold");
-        doc.text(`• 1 Tanque Fracionado (Saideira) de ${resultado.volumeUltimoTanque} L:`, 20, posYFrac);
+        doc.text(`• 1 Tanque Fracionado (Saideira) de ${Math.round(resultado.volumeUltimoTanque)} L:`, 20, cursorY);
+        cursorY += 5.5;
         doc.setFont("helvetica", "normal");
-        doc.text(`Adicionar ${resultado.volumeUltimoTanque} L de água + ${resultado.produto1UltimoTanque.toFixed(2)} L-kg de ${nomeProduto1 || "P1"}${Number(dosagemProduto2Ha) > 0 ? ` + ${resultado.produto2UltimoTanque.toFixed(2)} L-kg de ${nomeProduto2 || "P2"}` : ""}`, 20, posYFrac + 6);
+        doc.text(linhasSaideira, 20, cursorY);
     }
 
     // Rodapé

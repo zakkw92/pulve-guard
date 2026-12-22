@@ -172,6 +172,61 @@ export type Database = {
         }
         Relationships: []
       }
+      pulverizacao_produtos: {
+        Row: {
+          created_at: string
+          dosagem: string
+          id: string
+          nome_produto: string
+          ordem: number
+          produto_id: string | null
+          pulverizacao_id: string
+          quantidade_total: number | null
+          unidade: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dosagem?: string
+          id?: string
+          nome_produto: string
+          ordem?: number
+          produto_id?: string | null
+          pulverizacao_id: string
+          quantidade_total?: number | null
+          unidade?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dosagem?: string
+          id?: string
+          nome_produto?: string
+          ordem?: number
+          produto_id?: string | null
+          pulverizacao_id?: string
+          quantidade_total?: number | null
+          unidade?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pulverizacao_produtos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pulverizacao_produtos_pulverizacao_id_fkey"
+            columns: ["pulverizacao_id"]
+            isOneToOne: false
+            referencedRelation: "pulverizacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pulverizacoes: {
         Row: {
           concluida: boolean

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcularCalda } from "../lib/calculoCalda";
+import { calcularCalda, calcularCaldaMistura } from "../lib/calculoCalda";
 
 describe("calcularCalda", () => {
   it("deve retornar zeros quando os parâmetros forem inválidos ou nulos", () => {
@@ -107,5 +107,52 @@ describe("calcularCalda", () => {
         capacidadeTanque: 1000,
       }).numeroTanques,
     ).toBe(0);
+  });
+});
+
+describe("calcularCaldaMistura", () => {
+  it("calcula mistura de tanque com 3 produtos (tanque cheio + saideira)", () => {
+    const res = calcularCaldaMistura({
+      areaHa: 30,
+      volumePorHectare: 100,
+      capacidadeTanque: 2000,
+      produtos: [
+        { nome: "Opera", dosagemHa: 0.5, unidade: "L" },
+        { nome: "Engeo Pleno", dosagemHa: 0.25, unidade: "L" },
+        { nome: "Assist", dosagemHa: 0.5, unidade: "L" },
+      ],
+    });
+
+    expect(res.volumeTotalAgua).toBe(3000);
+    expect(res.numeroTanques).toBe(2);
+    expect(res.temTanqueFracionado).toBe(true);
+    expect(res.volumeUltimoTanque).toBe(1000);
+    expect(res.produtos).toHaveLength(3);
+    expect(res.produtos[0]).toMatchObject({
+      nome: "Opera",
+      total: 15,
+      porTanqueCheio: 10,
+      ultimoTanque: 5,
+    });
+    expect(res.produtos[1]).toMatchObject({
+      nome: "Engeo Pleno",
+      total: 7.5,
+      porTanqueCheio: 5,
+      ultimoTanque: 2.5,
+    });
+  });
+
+  it("rejeita mistura com qualquer dosagem negativa", () => {
+    const res = calcularCaldaMistura({
+      areaHa: 10,
+      volumePorHectare: 100,
+      capacidadeTanque: 1000,
+      produtos: [
+        { nome: "Fungicida", dosagemHa: 1 },
+        { nome: "Adjuvante", dosagemHa: -0.2 },
+      ],
+    });
+    expect(res.numeroTanques).toBe(0);
+    expect(res.produtos).toEqual([]);
   });
 });

@@ -1,7 +1,8 @@
 import { ForecastItem } from "@/types/forecast-item.types";
+import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect, useCallback, useRef } from "react";
 
-const API_KEY = import.meta.env.VITE_FORECAST_API_KEY;
+const WEATHER_CACHE_KEY = "pulveguard_weather_cache_v1";
 
 export interface Coords {
 	lat: number;
@@ -35,24 +36,52 @@ export interface ClimaAtual {
 	};
 }
 
+interface WeatherCache {
+	climaAtual: ClimaAtual;
+	previsao: ForecastItem[];
+	cachedAt: number;
+}
+
+function readWeatherCache(): WeatherCache | null {
+	try {
+		const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as WeatherCache;
+		if (!parsed?.climaAtual?.main) return null;
+		return parsed;
+	} catch {
+		return null;
+	}
+}
+
+function writeWeatherCache(climaAtual: ClimaAtual, previsao: ForecastItem[]) {
+	try {
+		localStorage.setItem(
+			WEATHER_CACHE_KEY,
+			JSON.stringify({ climaAtual, previsao, cachedAt: Date.now() }),
+		);
+	} catch {
+		// Ignora erro de quota no storage
+	}
+}
+
 export function useWeather(cidadePadrao: string = "Passo Fundo") {
+	const initialCache = readWeatherCache();
 	const [cidade, setCidade] = useState<string>(cidadePadrao);
 	const [isGps, setIsGps] = useState<boolean>(false);
-	const [climaAtual, setClimaAtual] = useState<ClimaAtual | null>(null);
-	const [previsao, setPrevisao] = useState<ForecastItem[]>([]);
-	const [loading, setLoading] = useState<boolean>(true);
+	const [climaAtual, setClimaAtual] = useState<ClimaAtual | null>(
+		initialCache?.climaAtual ?? null,
+	);
+	const [previsao, setPrevisao] = useState<ForecastItem[]>(
+		initialCache?.previsao ?? [],
+	);
+	const [loading, setLoading] = useState<boolean>(!initialCache);
 	const [carregandoGps, setCarregandoGps] = useState<boolean>(false);
 	const [error, setError] = useState<string>("");
 	const requestIdRef = useRef(0);
 	const abortRef = useRef<AbortController | null>(null);
 
 	const fetchClimaPorQuery = useCallback(async (query: string) => {
-		if (!API_KEY) {
-			setError("Chave da API meteorológica não configurada");
-			setLoading(false);
-			return;
-		}
-
 		abortRef.current?.abort();
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -60,38 +89,52 @@ export function useWeather(cidadePadrao: string = "Passo Fundo") {
 
 		setLoading(true);
 		setError("");
-		try {
-			const [resAtual, resPrevisao] = await Promise.all([
-				fetch(
-					`https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=metric&lang=pt_br`,
-					{ signal: controller.signal },
-				),
-				fetch(
-					`https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${API_KEY}&units=metric&lang=pt_br`,
-					{ signal: controller.signal },
-				),
-			]);
 
-			const dataAtual = await resAtual.json();
+		try {
+			const { data: sessionData } = await supabase.auth.getSession();
+			const token = sessionData.session?.access_token;
+			if (!token) {
+				throw new Error("Sessão necessária para consultar o clima");
+			}
+
+			const res = await fetch(`/api/clima/previsao?${query}`, {
+				headers: { Authorization: `Bearer ${token}` },
+				signal: controller.signal,
+			});
+
+			const payload = (await res.json().catch(() => null)) as {
+				climaAtual?: ClimaAtual;
+				previsao?: ForecastItem[];
+				error?: string;
+			} | null;
+
 			if (reqId !== requestIdRef.current) return;
 
-			if (!resAtual.ok) {
-				throw new Error(dataAtual.message || "Localização não encontrada");
+			if (!res.ok || !payload?.climaAtual) {
+				throw new Error(payload?.error || "Localização não encontrada");
 			}
 
-			setClimaAtual(dataAtual);
-
-			if (resPrevisao.ok) {
-				const dataPrevisao = await resPrevisao.json();
-				if (reqId !== requestIdRef.current) return;
-				const dadosDiarios = Array.isArray(dataPrevisao.list)
-					? dataPrevisao.list.filter((_: unknown, index: number) => index % 8 === 0)
-					: [];
-				setPrevisao(dadosDiarios);
-			}
+			const listaPrevisao = Array.isArray(payload.previsao)
+				? payload.previsao
+				: [];
+			setClimaAtual(payload.climaAtual);
+			setPrevisao(listaPrevisao);
+			writeWeatherCache(payload.climaAtual, listaPrevisao);
 		} catch (err: unknown) {
-			if ((err as Error)?.name === "AbortError" || reqId !== requestIdRef.current) return;
-			setError((err as Error).message || "Erro ao buscar dados do clima");
+			if (
+				(err as Error)?.name === "AbortError" ||
+				reqId !== requestIdRef.current
+			) {
+				return;
+			}
+			const cached = readWeatherCache();
+			if (cached) {
+				setClimaAtual(cached.climaAtual);
+				setPrevisao(cached.previsao);
+				setError("");
+			} else {
+				setError((err as Error).message || "Erro ao buscar dados do clima");
+			}
 		} finally {
 			if (reqId === requestIdRef.current) {
 				setLoading(false);

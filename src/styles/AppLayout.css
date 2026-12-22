@@ -91,3 +91,34 @@
 .nav-tab-label {
 	@apply text-xs;
 }
+
+.offline-bar {
+	border-bottom: 1px solid hsl(var(--border));
+	@apply px-4 sm:px-6 py-2 text-xs;
+}
+
+.offline-bar--offline {
+	background-color: hsl(var(--warning) / 0.12);
+	border-bottom-color: hsl(var(--warning) / 0.35);
+	color: hsl(var(--foreground));
+}
+
+.offline-bar--pending {
+	background-color: hsl(var(--primary) / 0.08);
+	border-bottom-color: hsl(var(--primary) / 0.25);
+	color: hsl(var(--foreground));
+}
+
+.offline-bar__inner {
+	@apply max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-2;
+}
+
+.offline-bar__text {
+	@apply flex items-center gap-2 font-medium;
+}
+
+.offline-bar__badge {
+	background-color: hsl(var(--warning) / 0.2);
+	color: hsl(var(--foreground));
+	@apply px-2 py-0.5 rounded-full text-[11px] font-semibold;
+}

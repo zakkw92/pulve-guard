@@ -1,88 +1,163 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Check, FileText, Layers } from "lucide-react";
-import { calcularCalda } from "@/lib/calculoCalda";
+import { Check, FileText, Layers, Plus, Trash2 } from "lucide-react";
+import { calcularCaldaMistura } from "@/lib/calculoCalda";
 import "../styles/CalculadoraCaldaDialog.css";
+
+export interface CalculadoraItemPayload {
+	nome: string;
+	dosagem: string;
+	quantidadeTotal: number;
+	unidade: string;
+}
 
 export interface CalculadoraApplyPayload {
 	volumeCalda: string;
 	dosagem: string;
 	produto1Total?: number;
+	itens: CalculadoraItemPayload[];
+}
+
+interface CalcLinha {
+	key: string;
+	nome: string;
+	dosagemHa: string;
+	unidade: string;
 }
 
 interface CalculadoraCaldaPanelProps {
 	defaultProduto1?: string;
+	initialItens?: Array<{ nome: string; dosagem: string; unidade?: string }>;
 	onApplyResults?: (data: CalculadoraApplyPayload) => void;
 	onClose?: () => void;
 }
 
+function extrairNumeroDose(texto: string): string {
+	const match = texto.replace(",", ".").match(/(\d+(?:\.\d+)?)/);
+	return match ? match[1] : "";
+}
+
+function buildInitialLinhas(
+	initialItens?: Array<{ nome: string; dosagem: string; unidade?: string }>,
+	defaultProduto1?: string,
+): CalcLinha[] {
+	if (initialItens && initialItens.length > 0) {
+		return initialItens.map((item, idx) => ({
+			key: `calc-${idx}-${Date.now()}`,
+			nome: item.nome,
+			dosagemHa: extrairNumeroDose(item.dosagem),
+			unidade: item.unidade || "L",
+		}));
+	}
+	return [
+		{
+			key: `calc-0-${Date.now()}`,
+			nome: defaultProduto1 || "",
+			dosagemHa: "",
+			unidade: "L",
+		},
+	];
+}
+
 export function CalculadoraCaldaPanel({
 	defaultProduto1 = "",
+	initialItens,
 	onApplyResults,
 	onClose,
 }: CalculadoraCaldaPanelProps) {
 	const [areaHa, setAreaHa] = useState<string>("");
 	const [volumePorHectare, setVolumePorHectare] = useState<string>("");
-	const [nomeProduto1, setNomeProduto1] = useState<string>(defaultProduto1);
-	const [dosagemProduto1Ha, setDosagemProduto1Ha] = useState<string>("");
-	const [nomeProduto2, setNomeProduto2] = useState<string>("");
-	const [dosagemProduto2Ha, setDosagemProduto2Ha] = useState<string>("");
 	const [capacidadeTanque, setCapacidadeTanque] = useState<string>("");
-
-	useEffect(() => {
-		if (defaultProduto1 && !nomeProduto1) {
-			setNomeProduto1(defaultProduto1);
-		}
-	}, [defaultProduto1, nomeProduto1]);
+	const [linhas, setLinhas] = useState<CalcLinha[]>(() =>
+		buildInitialLinhas(initialItens, defaultProduto1),
+	);
 
 	const resultado = useMemo(() => {
-		return calcularCalda({
+		return calcularCaldaMistura({
 			areaHa: Number(areaHa) || 0,
 			volumePorHectare: Number(volumePorHectare) || 0,
-			dosagemProduto1Ha: Number(dosagemProduto1Ha) || 0,
-			dosagemProduto2Ha: Number(dosagemProduto2Ha) || 0,
 			capacidadeTanque: Number(capacidadeTanque) || 0,
+			produtos: linhas.map((l) => ({
+				nome: l.nome,
+				dosagemHa: Number(l.dosagemHa.replace(",", ".")) || 0,
+				unidade: l.unidade,
+			})),
 		});
-	}, [
-		areaHa,
-		volumePorHectare,
-		dosagemProduto1Ha,
-		dosagemProduto2Ha,
-		capacidadeTanque,
-	]);
+	}, [areaHa, volumePorHectare, capacidadeTanque, linhas]);
+
+	const produtosAtivos = useMemo(
+		() => resultado.produtos.filter((p) => p.dosagemHa > 0),
+		[resultado.produtos],
+	);
 
 	const tanquesCheios = resultado.temTanqueFracionado
 		? resultado.numeroTanques - 1
 		: resultado.numeroTanques;
 
-	const temProduto2 = Number(dosagemProduto2Ha) > 0;
+	const updateLinha = (key: string, patch: Partial<CalcLinha>) => {
+		setLinhas((prev) =>
+			prev.map((l) => (l.key === key ? { ...l, ...patch } : l)),
+		);
+	};
+
+	const addLinha = () => {
+		if (linhas.length >= 8) return;
+		setLinhas((prev) => [
+			...prev,
+			{
+				key: `calc-${prev.length}-${Date.now()}`,
+				nome: "",
+				dosagemHa: "",
+				unidade: "L",
+			},
+		]);
+	};
+
+	const removeLinha = (key: string) => {
+		setLinhas((prev) => (prev.length > 1 ? prev.filter((l) => l.key !== key) : prev));
+	};
 
 	const handleDownloadPDF = async () => {
 		const { gerarPdfCalda } = await import("@/lib/pdfGenerator");
+		const listaParaPdf =
+			produtosAtivos.length > 0 ? produtosAtivos : resultado.produtos;
 		gerarPdfCalda({
 			areaHa,
 			volumePorHectare,
 			capacidadeTanque,
-			nomeProduto1,
-			dosagemProduto1Ha,
-			nomeProduto2,
-			dosagemProduto2Ha,
+			produtos: listaParaPdf.map((p) => ({
+				nome: p.nome,
+				dosagemHa: String(p.dosagemHa),
+				unidade: p.unidade,
+				porTanqueCheio: p.porTanqueCheio,
+				ultimoTanque: p.ultimoTanque,
+				total: p.total,
+			})),
 			resultado,
 		});
 	};
 
 	const handleApply = () => {
 		if (onApplyResults) {
-			let dosagemTexto = `${nomeProduto1 || "P1"}: ${dosagemProduto1Ha} L/ha`;
-			if (temProduto2) {
-				dosagemTexto += ` | ${nomeProduto2 || "P2"}: ${dosagemProduto2Ha} L/ha`;
-			}
+			const ativos =
+				produtosAtivos.length > 0 ? produtosAtivos : resultado.produtos;
+			const itensPayload: CalculadoraItemPayload[] = ativos.map((p) => ({
+				nome: p.nome,
+				dosagem: `${p.dosagemHa} ${p.unidade}/ha`,
+				quantidadeTotal: Number(p.total.toFixed(3)),
+				unidade: p.unidade,
+			}));
+			const dosagemTexto = itensPayload
+				.map((i) => `${i.nome}: ${i.dosagem}`)
+				.join(" | ");
+
 			onApplyResults({
 				volumeCalda: `${resultado.volumeTotalAgua.toLocaleString("pt-BR")} L`,
 				dosagem: dosagemTexto,
-				produto1Total: resultado.produto1Total,
+				produto1Total: itensPayload[0]?.quantidadeTotal,
+				itens: itensPayload,
 			});
 		}
 		onClose?.();
@@ -122,65 +197,6 @@ export function CalculadoraCaldaPanel({
 							className="calculadora-form-input font-data"
 						/>
 					</div>
-
-					<div className="calculadora-form-group">
-						<Label htmlFor="calc-p1-nome" className="calculadora-form-label">
-							Produto 1
-						</Label>
-						<Input
-							id="calc-p1-nome"
-							type="text"
-							value={nomeProduto1}
-							onChange={(e) => setNomeProduto1(e.target.value)}
-							placeholder="Ex: HEAT"
-							className="calculadora-form-input"
-						/>
-					</div>
-					<div className="calculadora-form-group">
-						<Label htmlFor="calc-p1-dose" className="calculadora-form-label">
-							Dose Produto 1 (L ou kg/ha)
-						</Label>
-						<Input
-							id="calc-p1-dose"
-							type="number"
-							min="0"
-							step="0.001"
-							placeholder="Ex: 1.5"
-							value={dosagemProduto1Ha}
-							onChange={(e) => setDosagemProduto1Ha(e.target.value)}
-							className="calculadora-form-input font-data"
-						/>
-					</div>
-
-					<div className="calculadora-form-group">
-						<Label htmlFor="calc-p2-nome" className="calculadora-form-label">
-							Produto 2 (opcional)
-						</Label>
-						<Input
-							id="calc-p2-nome"
-							type="text"
-							value={nomeProduto2}
-							onChange={(e) => setNomeProduto2(e.target.value)}
-							placeholder="Ex: AMINOL 806"
-							className="calculadora-form-input"
-						/>
-					</div>
-					<div className="calculadora-form-group">
-						<Label htmlFor="calc-p2-dose" className="calculadora-form-label">
-							Dose Produto 2 (opcional)
-						</Label>
-						<Input
-							id="calc-p2-dose"
-							type="number"
-							min="0"
-							step="0.001"
-							placeholder="Ex: 0.5"
-							value={dosagemProduto2Ha}
-							onChange={(e) => setDosagemProduto2Ha(e.target.value)}
-							className="calculadora-form-input font-data"
-						/>
-					</div>
-
 					<div className="calculadora-form-group calculadora-form-fullwidth">
 						<Label htmlFor="calc-tanque" className="calculadora-form-label">
 							Capacidade do tanque do pulverizador (L)
@@ -195,6 +211,93 @@ export function CalculadoraCaldaPanel({
 							onChange={(e) => setCapacidadeTanque(e.target.value)}
 							className="calculadora-form-input font-data"
 						/>
+					</div>
+				</div>
+
+				<div className="space-y-3">
+					<div className="flex items-center justify-between gap-2">
+						<p className="text-xs font-semibold text-foreground">
+							Produtos da mistura ({linhas.length})
+						</p>
+						{linhas.length < 8 && (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={addLinha}
+								className="h-7 text-xs gap-1"
+							>
+								<Plus className="h-3.5 w-3.5" aria-hidden="true" />
+								Adicionar produto
+							</Button>
+						)}
+					</div>
+
+					<div className="space-y-2.5">
+						{linhas.map((linha, idx) => (
+							<div
+								key={linha.key}
+								className="rounded-lg border border-border bg-background p-3 space-y-2"
+							>
+								<div className="flex items-center justify-between">
+									<span className="text-xs font-semibold text-muted-foreground">
+										Produto {idx + 1}
+									</span>
+									{linhas.length > 1 && (
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											onClick={() => removeLinha(linha.key)}
+											aria-label={`Remover produto ${idx + 1}`}
+											className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
+										>
+											<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+										</Button>
+									)}
+								</div>
+								<div className="calculadora-form-grid">
+									<div className="calculadora-form-group">
+										<Label
+											htmlFor={`calc-nome-${linha.key}`}
+											className="calculadora-form-label"
+										>
+											Nome
+										</Label>
+										<Input
+											id={`calc-nome-${linha.key}`}
+											type="text"
+											value={linha.nome}
+											onChange={(e) =>
+												updateLinha(linha.key, { nome: e.target.value })
+											}
+											placeholder={idx === 0 ? "Ex: Opera" : "Ex: Assist (adjuvante)"}
+											className="calculadora-form-input"
+										/>
+									</div>
+									<div className="calculadora-form-group">
+										<Label
+											htmlFor={`calc-dose-${linha.key}`}
+											className="calculadora-form-label"
+										>
+											Dose ({linha.unidade}/ha)
+										</Label>
+										<Input
+											id={`calc-dose-${linha.key}`}
+											type="number"
+											min="0"
+											step="0.001"
+											placeholder="Ex: 1.5"
+											value={linha.dosagemHa}
+											onChange={(e) =>
+												updateLinha(linha.key, { dosagemHa: e.target.value })
+											}
+											className="calculadora-form-input font-data"
+										/>
+									</div>
+								</div>
+							</div>
+						))}
 					</div>
 				</div>
 
@@ -225,57 +328,46 @@ export function CalculadoraCaldaPanel({
 							</div>
 						</div>
 
-						<div className="space-y-2 pt-1">
-							{tanquesCheios > 0 && (
-								<div className="calculadora-receita-row">
-									<span className="font-semibold text-foreground">
-										{tanquesCheios} tanque(s) cheio(s) ({capacidadeTanque} L)
-									</span>
-									<p className="text-xs text-muted-foreground font-data mt-0.5">
-										{nomeProduto1 || "Produto 1"}:{" "}
-										<strong className="text-foreground">
-											{resultado.produto1PorTanqueCheio.toFixed(2)}
-										</strong>{" "}
-										L/kg
-										{temProduto2 && (
-											<>
-												{" "}
-												| {nomeProduto2 || "Produto 2"}:{" "}
-												<strong className="text-foreground">
-													{resultado.produto2PorTanqueCheio.toFixed(2)}
-												</strong>{" "}
-												L/kg
-											</>
-										)}
-									</p>
-								</div>
-							)}
+						{produtosAtivos.length > 0 && (
+							<div className="space-y-2 pt-1">
+								{tanquesCheios > 0 && (
+									<div className="calculadora-receita-row">
+										<span className="font-semibold text-foreground">
+											{tanquesCheios} tanque(s) cheio(s) ({capacidadeTanque} L)
+										</span>
+										<ul className="mt-1 space-y-0.5 text-xs text-muted-foreground font-data">
+											{produtosAtivos.map((p, idx) => (
+												<li key={`${p.nome}-${idx}`}>
+													{p.nome}:{" "}
+													<strong className="text-foreground">
+														{p.porTanqueCheio.toFixed(2)} {p.unidade}
+													</strong>{" "}
+													(total {p.total.toFixed(2)} {p.unidade})
+												</li>
+											))}
+										</ul>
+									</div>
+								)}
 
-							{resultado.temTanqueFracionado && (
-								<div className="calculadora-receita-row calculadora-receita-row--saideira">
-									<span className="font-semibold text-foreground">
-										1 saideira ({Math.round(resultado.volumeUltimoTanque)} L)
-									</span>
-									<p className="text-xs text-muted-foreground font-data mt-0.5">
-										{nomeProduto1 || "Produto 1"}:{" "}
-										<strong className="text-foreground">
-											{resultado.produto1UltimoTanque.toFixed(2)}
-										</strong>{" "}
-										L/kg
-										{temProduto2 && (
-											<>
-												{" "}
-												| {nomeProduto2 || "Produto 2"}:{" "}
-												<strong className="text-foreground">
-													{resultado.produto2UltimoTanque.toFixed(2)}
-												</strong>{" "}
-												L/kg
-											</>
-										)}
-									</p>
-								</div>
-							)}
-						</div>
+								{resultado.temTanqueFracionado && (
+									<div className="calculadora-receita-row calculadora-receita-row--saideira">
+										<span className="font-semibold text-foreground">
+											1 saideira ({Math.round(resultado.volumeUltimoTanque)} L)
+										</span>
+										<ul className="mt-1 space-y-0.5 text-xs text-muted-foreground font-data">
+											{produtosAtivos.map((p, idx) => (
+												<li key={`${p.nome}-s-${idx}`}>
+													{p.nome}:{" "}
+													<strong className="text-foreground">
+														{p.ultimoTanque.toFixed(2)} {p.unidade}
+													</strong>
+												</li>
+											))}
+										</ul>
+									</div>
+								)}
+							</div>
+						)}
 					</div>
 				)}
 			</div>

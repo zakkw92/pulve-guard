@@ -1,6 +1,6 @@
 export interface InputCalculoCalda {
     areaHa: number; // Área do talhão (ha)
-    volumePorHectare: number; // Volume de aplicação (L/ha) - Substituiu a "taxa de calda"
+    volumePorHectare: number; // Volume de aplicação (L/ha)
     dosagemProduto1Ha: number; // Dosagem do produto 1 (L/ha ou kg/ha)
     dosagemProduto2Ha?: number; // Dosagem do produto 2 (L/ha ou kg/ha) - Opcional
     capacidadeTanque: number; // Capacidade do tanque (L)
@@ -19,27 +19,127 @@ export interface ResultadoCalculoCalda {
     produto2UltimoTanque: number;
 }
 
-export function calcularCalda(input: InputCalculoCalda): ResultadoCalculoCalda {
-    const { 
-        areaHa, 
-        volumePorHectare, 
-        dosagemProduto1Ha, 
-        dosagemProduto2Ha = 0, 
-        capacidadeTanque 
-    } = input;
+export interface ItemMisturaInput {
+    nome: string;
+    dosagemHa: number;
+    unidade?: string;
+}
+
+export interface ItemMisturaResultado {
+    nome: string;
+    dosagemHa: number;
+    unidade: string;
+    total: number;
+    porTanqueCheio: number;
+    ultimoTanque: number;
+}
+
+export interface InputCalculoMistura {
+    areaHa: number;
+    volumePorHectare: number;
+    capacidadeTanque: number;
+    produtos: ItemMisturaInput[];
+}
+
+export interface ResultadoCalculoMistura {
+    volumeTotalAgua: number;
+    numeroTanques: number;
+    temTanqueFracionado: boolean;
+    volumeUltimoTanque: number;
+    produtos: ItemMisturaResultado[];
+}
+
+const EPSILON = 1e-9;
+
+export function calcularCaldaMistura(
+    input: InputCalculoMistura,
+): ResultadoCalculoMistura {
+    const { areaHa, volumePorHectare, capacidadeTanque, produtos } = input;
+
+    const hasInvalidDose = produtos.some(
+        (p) => !Number.isFinite(p.dosagemHa) || p.dosagemHa < 0,
+    );
 
     if (
         !Number.isFinite(areaHa) ||
         !Number.isFinite(volumePorHectare) ||
         !Number.isFinite(capacidadeTanque) ||
-        !Number.isFinite(dosagemProduto1Ha) ||
-        !Number.isFinite(dosagemProduto2Ha) ||
         areaHa <= 0 ||
         volumePorHectare <= 0 ||
         capacidadeTanque <= 0 ||
-        dosagemProduto1Ha < 0 ||
-        dosagemProduto2Ha < 0
+        hasInvalidDose
     ) {
+        return {
+            volumeTotalAgua: 0,
+            numeroTanques: 0,
+            temTanqueFracionado: false,
+            volumeUltimoTanque: 0,
+            produtos: [],
+        };
+    }
+
+    const volumeTotalAgua = areaHa * volumePorHectare;
+    const tanquesExatos = volumeTotalAgua / capacidadeTanque;
+    const inteiroMaisProximo = Math.round(tanquesExatos);
+    const ehMultiploExato = Math.abs(tanquesExatos - inteiroMaisProximo) < EPSILON;
+
+    const numeroTanques = ehMultiploExato
+        ? inteiroMaisProximo
+        : Math.ceil(tanquesExatos);
+
+    const restoVolume = ehMultiploExato ? 0 : volumeTotalAgua % capacidadeTanque;
+    const temTanqueFracionado = restoVolume > EPSILON;
+    const volumeUltimoTanque = temTanqueFracionado
+        ? restoVolume
+        : capacidadeTanque;
+
+    const haPorTanqueCheio = capacidadeTanque / volumePorHectare;
+    const haUltimoTanque = volumeUltimoTanque / volumePorHectare;
+
+    const resultadosProdutos: ItemMisturaResultado[] = produtos.map((p, idx) => {
+        const porTanqueCheio = haPorTanqueCheio * p.dosagemHa;
+        const ultimoTanque = temTanqueFracionado
+            ? haUltimoTanque * p.dosagemHa
+            : porTanqueCheio;
+        return {
+            nome: p.nome.trim() || `Produto ${idx + 1}`,
+            dosagemHa: p.dosagemHa,
+            unidade: p.unidade?.trim() || "L/kg",
+            total: areaHa * p.dosagemHa,
+            porTanqueCheio,
+            ultimoTanque,
+        };
+    });
+
+    return {
+        volumeTotalAgua,
+        numeroTanques,
+        temTanqueFracionado,
+        volumeUltimoTanque,
+        produtos: resultadosProdutos,
+    };
+}
+
+export function calcularCalda(input: InputCalculoCalda): ResultadoCalculoCalda {
+    const {
+        areaHa,
+        volumePorHectare,
+        dosagemProduto1Ha,
+        dosagemProduto2Ha = 0,
+        capacidadeTanque,
+    } = input;
+
+    const mix = calcularCaldaMistura({
+        areaHa,
+        volumePorHectare,
+        capacidadeTanque,
+        produtos: [
+            { nome: "Produto 1", dosagemHa: dosagemProduto1Ha },
+            { nome: "Produto 2", dosagemHa: dosagemProduto2Ha },
+        ],
+    });
+
+    if (mix.numeroTanques === 0) {
         return {
             volumeTotalAgua: 0,
             produto1Total: 0,
@@ -54,49 +154,17 @@ export function calcularCalda(input: InputCalculoCalda): ResultadoCalculoCalda {
         };
     }
 
-    // Cálculos dos Totais
-    const volumeTotalAgua = areaHa * volumePorHectare;
-    const produto1Total = areaHa * dosagemProduto1Ha;
-    const produto2Total = areaHa * dosagemProduto2Ha;
-
-    // Evita tanque fracionado fantasma por imprecisão de ponto flutuante (ex: 1.1 * 100 / 110)
-    const EPSILON = 1e-9;
-    const tanquesExatos = volumeTotalAgua / capacidadeTanque;
-    const inteiroMaisProximo = Math.round(tanquesExatos);
-    const ehMultiploExato = Math.abs(tanquesExatos - inteiroMaisProximo) < EPSILON;
-
-    const numeroTanques = ehMultiploExato ? inteiroMaisProximo : Math.ceil(tanquesExatos);
-
-    // Cálculos da receita para o Tanque Cheio
-    const produto1PorTanqueCheio = (capacidadeTanque / volumePorHectare) * dosagemProduto1Ha;
-    const produto2PorTanqueCheio = (capacidadeTanque / volumePorHectare) * dosagemProduto2Ha;
-
-    // Verificação da "Saideira" (Tanque Fracionado corrigido)
-    const restoVolume = ehMultiploExato ? 0 : volumeTotalAgua % capacidadeTanque;
-    const temTanqueFracionado = restoVolume > EPSILON;
-
-    const volumeUltimoTanque = temTanqueFracionado 
-        ? restoVolume 
-        : capacidadeTanque;
-        
-    const produto1UltimoTanque = temTanqueFracionado 
-        ? (restoVolume / volumePorHectare) * dosagemProduto1Ha 
-        : produto1PorTanqueCheio;
-
-    const produto2UltimoTanque = temTanqueFracionado 
-        ? (restoVolume / volumePorHectare) * dosagemProduto2Ha 
-        : produto2PorTanqueCheio;
-
+    const [p1, p2] = mix.produtos;
     return {
-        volumeTotalAgua,
-        produto1Total,
-        produto2Total,
-        numeroTanques,
-        produto1PorTanqueCheio,
-        produto2PorTanqueCheio,
-        temTanqueFracionado,
-        volumeUltimoTanque,
-        produto1UltimoTanque,
-        produto2UltimoTanque,
+        volumeTotalAgua: mix.volumeTotalAgua,
+        produto1Total: p1.total,
+        produto2Total: p2.total,
+        numeroTanques: mix.numeroTanques,
+        produto1PorTanqueCheio: p1.porTanqueCheio,
+        produto2PorTanqueCheio: p2.porTanqueCheio,
+        temTanqueFracionado: mix.temTanqueFracionado,
+        volumeUltimoTanque: mix.volumeUltimoTanque,
+        produto1UltimoTanque: p1.ultimoTanque,
+        produto2UltimoTanque: p2.ultimoTanque,
     };
 }

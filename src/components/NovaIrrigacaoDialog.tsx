@@ -15,12 +15,19 @@ import {
 	deduzirEstoqueProduto,
 	type Cultura,
 	type ProdutoEstoque,
+	type PulverizacaoItemInput,
 } from "@/lib/db";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CalculadoraCaldaPanel } from "@/components/CalculadoraCaldaPanel";
+import {
+	CalculadoraCaldaPanel,
+	type CalculadoraApplyPayload,
+} from "@/components/CalculadoraCaldaPanel";
 import { CulturaSection } from "@/components/sections/CulturaSection";
-import { ProdutoDosagemSection } from "@/components/sections/ProdutoDosagemSection";
+import {
+	ProdutoDosagemSection,
+	type MisturaItemDraft,
+} from "@/components/sections/ProdutoDosagemSection";
 import { AgendamentoSection } from "@/components/sections/AgendamentoSection";
 import type { AgendamentoPrefill } from "@/components/CalendarioIaBar";
 import type { AvaliacaoJanela } from "@/lib/janelaPulverizacao";
@@ -39,6 +46,15 @@ interface Props {
 	} | null;
 }
 
+function createEmptyItem(idx = 0): MisturaItemDraft {
+	return {
+		key: `mix-${idx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+		produto: "",
+		dosagem: "",
+		quantidadeTotal: null,
+	};
+}
+
 export function NovaIrrigacaoDialog({
 	open,
 	onOpenChange,
@@ -49,18 +65,16 @@ export function NovaIrrigacaoDialog({
 }: Props) {
 	const [culturaId, setCulturaId] = useState("");
 	const [horario, setHorario] = useState("06:00");
-	const [produto, setProduto] = useState("");
-	const [dosagem, setDosagem] = useState("");
+	const [itens, setItens] = useState<MisturaItemDraft[]>(() => [
+		createEmptyItem(0),
+	]);
 	const [volumeCalda, setVolumeCalda] = useState("");
 	const [observacao, setObservacao] = useState("");
 	const [culturas, setCulturas] = useState<Cultura[]>([]);
 	const [produtosEstoque, setProdutosEstoque] = useState<ProdutoEstoque[]>([]);
-	const [selectedStockProduct, setSelectedStockProduct] =
-		useState<ProdutoEstoque | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loadingCulturas, setLoadingCulturas] = useState(false);
 	const [activeView, setActiveView] = useState<"form" | "calculadora">("form");
-	const [calcProdutoTotal, setCalcProdutoTotal] = useState<number | null>(null);
 
 	const navigate = useNavigate();
 
@@ -80,16 +94,23 @@ export function NovaIrrigacaoDialog({
 							setCulturaId(prefill.culturaId);
 						}
 						if (prefill.horario) setHorario(prefill.horario);
-						if (prefill.dosagem) setDosagem(prefill.dosagem);
 						if (prefill.volumeCalda) setVolumeCalda(prefill.volumeCalda);
 						if (prefill.observacao) setObservacao(prefill.observacao);
-						if (prefill.produto) {
-							setProduto(prefill.produto);
-							const match = pList.find(
-								(p) =>
-									p.nome.toLowerCase() === prefill.produto!.toLowerCase(),
-							);
-							setSelectedStockProduct(match || null);
+						if (prefill.produto || prefill.dosagem) {
+							const match = prefill.produto
+								? pList.find(
+										(p) =>
+											p.nome.toLowerCase() ===
+											prefill.produto!.toLowerCase(),
+									)
+								: null;
+							setItens([
+								{
+									...createEmptyItem(0),
+									produto: match?.nome || prefill.produto || "",
+									dosagem: prefill.dosagem || "",
+								},
+							]);
 						}
 					}
 				})
@@ -108,23 +129,45 @@ export function NovaIrrigacaoDialog({
 		horarioPicoCalor ||
 		(climaAlerta && climaAlerta.avaliacao.status !== "ideal");
 
-	const handleSelectProduto = (val: string) => {
-		setProduto(val);
-		const found = produtosEstoque.find((p) => p.nome === val || p.id === val);
-		setSelectedStockProduct(found || null);
+	const itensValidos = itens.filter((i) => i.produto.trim().length >= 2);
+
+	const handleUpdateItem = (
+		key: string,
+		patch: Partial<Pick<MisturaItemDraft, "produto" | "dosagem" | "quantidadeTotal">>,
+	) => {
+		setItens((prev) =>
+			prev.map((item) => (item.key === key ? { ...item, ...patch } : item)),
+		);
 	};
 
-	const handleApplyCalcResults = (results: {
-		volumeCalda: string;
-		dosagem: string;
-		produto1Total?: number;
-	}) => {
+	const handleAddItem = () => {
+		setItens((prev) => [...prev, createEmptyItem(prev.length)]);
+	};
+
+	const handleRemoveItem = (key: string) => {
+		setItens((prev) =>
+			prev.length > 1 ? prev.filter((item) => item.key !== key) : prev,
+		);
+	};
+
+	const handleApplyCalcResults = (results: CalculadoraApplyPayload) => {
 		setVolumeCalda(results.volumeCalda);
-		setDosagem(results.dosagem);
-		if (results.produto1Total && results.produto1Total > 0) {
-			setCalcProdutoTotal(results.produto1Total);
+		if (results.itens && results.itens.length > 0) {
+			setItens(
+				results.itens.map((item, idx) => {
+					const stockMatch = produtosEstoque.find(
+						(p) => p.nome.toLowerCase() === item.nome.toLowerCase(),
+					);
+					return {
+						...createEmptyItem(idx),
+						produto: stockMatch?.nome || item.nome,
+						dosagem: item.dosagem,
+						quantidadeTotal: item.quantidadeTotal,
+					};
+				}),
+			);
 		}
-		toast.success("Valores da calculadora aplicados no agendamento.");
+		toast.success("Receita da calculadora aplicada na mistura.");
 	};
 
 	const handleSave = async () => {
@@ -132,55 +175,95 @@ export function NovaIrrigacaoDialog({
 			toast.error("Selecione uma cultura");
 			return;
 		}
-		if (!produto.trim()) {
-			toast.error("Informe o tipo de produto");
+		if (itensValidos.length === 0) {
+			toast.error("Informe pelo menos um produto");
 			return;
 		}
+
+		const produtoResumo = itensValidos
+			.map((i) => i.produto.trim())
+			.join(" + ");
+		const dosagemResumo =
+			itensValidos.length === 1
+				? itensValidos[0].dosagem.trim()
+				: itensValidos
+						.map((i) =>
+							i.dosagem.trim()
+								? `${i.produto.trim()}: ${i.dosagem.trim()}`
+								: i.produto.trim(),
+						)
+						.join(" | ");
+
+		const itensParaSalvar: PulverizacaoItemInput[] = itensValidos.map((item) => {
+			const stock = produtosEstoque.find(
+				(p) =>
+					p.nome.toLowerCase() === item.produto.trim().toLowerCase() ||
+					p.id === item.produto,
+			);
+			return {
+				produtoId: stock?.id ?? null,
+				nomeProduto: stock?.nome || item.produto.trim(),
+				dosagem: item.dosagem.trim(),
+				quantidadeTotal: item.quantidadeTotal ?? null,
+				unidade: stock?.unidade ?? null,
+			};
+		});
+
 		setSaving(true);
 		try {
 			await addPulverizacao(
 				culturaId,
 				defaultDate,
 				horario,
-				produto.trim(),
-				dosagem.trim(),
+				produtoResumo,
+				dosagemResumo,
 				volumeCalda.trim(),
 				observacao.trim(),
+				itensParaSalvar,
 			);
 
-			if (selectedStockProduct) {
-				const matchNumero = dosagem
+			const deduzidos: string[] = [];
+			const falhasEstoque: string[] = [];
+
+			for (const item of itensParaSalvar) {
+				if (!item.produtoId) continue;
+				const matchNumero = item.dosagem
 					.replace(",", ".")
 					.match(/(\d+(?:\.\d+)?)/);
 				const numDosagem = matchNumero ? parseFloat(matchNumero[1]) : NaN;
 				const qtdAbater =
-					calcProdutoTotal && calcProdutoTotal > 0
-						? calcProdutoTotal
-						: !isNaN(numDosagem) && numDosagem > 0
+					item.quantidadeTotal && item.quantidadeTotal > 0
+						? item.quantidadeTotal
+						: !Number.isNaN(numDosagem) && numDosagem > 0
 							? numDosagem
 							: 1;
 				try {
-					await deduzirEstoqueProduto(selectedStockProduct.id, qtdAbater);
-					toast.success(
-						`Pulverização agendada! Estoque de ${selectedStockProduct.nome} atualizado (-${qtdAbater} ${selectedStockProduct.unidade}).`,
+					await deduzirEstoqueProduto(item.produtoId, qtdAbater);
+					deduzidos.push(
+						`${item.nomeProduto} (-${qtdAbater}${item.unidade ? ` ${item.unidade}` : ""})`,
 					);
 				} catch {
-					toast.warning(
-						`Pulverização agendada, mas não foi possível deduzir o estoque de ${selectedStockProduct.nome}. Atualize manualmente.`,
-					);
+					falhasEstoque.push(item.nomeProduto);
 				}
+			}
+
+			if (falhasEstoque.length > 0) {
+				toast.warning(
+					`Pulverização agendada, mas não foi possível abater estoque de: ${falhasEstoque.join(", ")}.`,
+				);
+			} else if (deduzidos.length > 0) {
+				toast.success(
+					`Pulverização agendada! Estoque atualizado: ${deduzidos.join(", ")}.`,
+				);
 			} else {
 				toast.success("Pulverização agendada!");
 			}
 
 			setCulturaId("");
 			setHorario("06:00");
-			setProduto("");
-			setDosagem("");
+			setItens([createEmptyItem(0)]);
 			setVolumeCalda("");
 			setObservacao("");
-			setSelectedStockProduct(null);
-			setCalcProdutoTotal(null);
 			onOpenChange(false);
 			onSaved();
 		} catch {
@@ -196,6 +279,19 @@ export function NovaIrrigacaoDialog({
 	};
 
 	const dataFormatada = defaultDate.split("-").reverse().join("/");
+
+	const initialCalcItens = itens
+		.filter((i) => i.produto.trim() || i.dosagem.trim())
+		.map((i) => {
+			const stock = produtosEstoque.find(
+				(p) => p.nome.toLowerCase() === i.produto.trim().toLowerCase(),
+			);
+			return {
+				nome: stock?.nome || i.produto,
+				dosagem: i.dosagem,
+				unidade: stock?.unidade || "L",
+			};
+		});
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
@@ -219,7 +315,7 @@ export function NovaIrrigacaoDialog({
 								Calculadora de calda
 							</SheetTitle>
 							<SheetDescription>
-								Calcule água, tanques cheios e saideira sem sair do agendamento.
+								Calcule água, mistura de tanque cheio e saideira sem sair do agendamento.
 							</SheetDescription>
 						</div>
 					) : (
@@ -236,7 +332,9 @@ export function NovaIrrigacaoDialog({
 
 				{activeView === "calculadora" ? (
 					<CalculadoraCaldaPanel
-						defaultProduto1={selectedStockProduct?.nome || produto}
+						initialItens={
+							initialCalcItens.length > 0 ? initialCalcItens : undefined
+						}
 						onApplyResults={handleApplyCalcResults}
 						onClose={() => setActiveView("form")}
 					/>
@@ -252,14 +350,13 @@ export function NovaIrrigacaoDialog({
 							/>
 
 							<ProdutoDosagemSection
-								produto={produto}
-								onProdutoChange={handleSelectProduto}
-								dosagem={dosagem}
-								onDosagemChange={setDosagem}
+								itens={itens}
+								onUpdateItem={handleUpdateItem}
+								onAddItem={handleAddItem}
+								onRemoveItem={handleRemoveItem}
 								volumeCalda={volumeCalda}
 								onVolumeCalcaChange={setVolumeCalda}
 								produtosEstoque={produtosEstoque}
-								selectedStockProduct={selectedStockProduct}
 								onCalcularCalda={() => setActiveView("calculadora")}
 							/>
 
@@ -327,7 +424,7 @@ export function NovaIrrigacaoDialog({
 								onClick={handleSave}
 								disabled={
 									!culturaId ||
-									!produto ||
+									itensValidos.length === 0 ||
 									culturas.length === 0 ||
 									saving
 								}

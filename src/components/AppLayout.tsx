@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth.hook";
 import { useFieldMode } from "@/hooks/useFieldMode";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
+import { OfflineStatusBar } from "@/components/OfflineStatusBar";
 import "@/styles/AppLayout.css";
 
 const tabs = [
@@ -87,6 +88,8 @@ export default function AppLayout() {
           </div>
         </div>
       </header>
+
+      <OfflineStatusBar />
 
       <main>
         <div className="main-container">

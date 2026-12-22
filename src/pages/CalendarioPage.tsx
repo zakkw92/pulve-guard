@@ -29,6 +29,7 @@ import {
     scheduleAllPendingNotifications,
     cancelNotification,
 } from "@/lib/notifications";
+import { OFFLINE_SYNCED_EVENT } from "@/lib/offlineSync";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -85,6 +86,8 @@ export default function CalendarioPage() {
 
     useEffect(() => {
         loadData();
+        window.addEventListener(OFFLINE_SYNCED_EVENT, loadData);
+        return () => window.removeEventListener(OFFLINE_SYNCED_EVENT, loadData);
     }, [loadData]);
 
     const dateStr = useMemo(
@@ -154,8 +157,11 @@ export default function CalendarioPage() {
 
     const handleToggle = async (p: Pulverizacao) => {
         try {
-            await togglePulverizacao(p.id, p.concluida);
+            const { offlineQueued } = await togglePulverizacao(p.id, p.concluida);
             if (!p.concluida) cancelNotification(p.id);
+            if (offlineQueued) {
+                toast.info("Salvo no aparelho — sincroniza quando voltar o sinal.");
+            }
             loadData();
         } catch {
             toast.error("Erro ao atualizar");
@@ -351,10 +357,23 @@ export default function CalendarioPage() {
                                                         {cultura?.nome ||
                                                             "Cultura"}
                                                     </p>
-                                                    {irr.produto && (
+                                                    {irr.produtos && irr.produtos.length > 1 ? (
                                                         <p className="cal-card__produto">
-                                                            {irr.produto}
+                                                            Mistura ({irr.produtos.length}):{" "}
+                                                            {irr.produtos
+                                                                .map((item) =>
+                                                                    item.dosagem
+                                                                        ? `${item.nome_produto} (${item.dosagem})`
+                                                                        : item.nome_produto,
+                                                                )
+                                                                .join(" + ")}
                                                         </p>
+                                                    ) : (
+                                                        irr.produto && (
+                                                            <p className="cal-card__produto">
+                                                                {irr.produto}
+                                                            </p>
+                                                        )
                                                     )}
                                                 </div>
                                                 <span className="cal-card__horario">

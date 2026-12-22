@@ -1,19 +1,44 @@
 import { api, hasExternalApi } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import type { Cultura } from "@/types/cultura.types";
-import type { Pulverizacao } from "@/types/pulverizacao.types";
+import type {
+	Pulverizacao,
+	PulverizacaoItemInput,
+	PulverizacaoProduto,
+} from "@/types/pulverizacao.types";
 import type { Area, AreaCultura } from "@/types/area.types";
 import type {
 	ProdutoEstoque,
 	CategoriaProduto,
 	UnidadeMedida,
 } from "@/types/produto.types";
+import {
+	applyQueuedToggles,
+	enqueuePulverizacaoToggle,
+	flushOfflineQueue,
+	isOfflineNetworkError,
+	readOfflineCache,
+	writeOfflineCache,
+} from "./offlineSync";
 import { ValidationError, validations } from "./validations";
 import { logger } from "./logger";
 
-export type { Cultura, Pulverizacao, Area, AreaCultura, ProdutoEstoque };
+export type {
+	Cultura,
+	Pulverizacao,
+	PulverizacaoProduto,
+	PulverizacaoItemInput,
+	Area,
+	AreaCultura,
+	ProdutoEstoque,
+};
 
 async function getCurrentUserId(): Promise<string> {
+	// getSession() lê a sessão local sem exigir rede (essencial para uso offline)
+	const { data: sessionData } = await supabase.auth.getSession();
+	if (sessionData.session?.user?.id) {
+		return sessionData.session.user.id;
+	}
 	const {
 		data: { user },
 		error,
@@ -27,19 +52,28 @@ async function getCurrentUserId(): Promise<string> {
 // ==================== PRODUTOS & ESTOQUE ====================
 
 export async function getProdutos(): Promise<ProdutoEstoque[]> {
+	let userId = "";
 	try {
+		userId = await getCurrentUserId();
 		if (hasExternalApi) {
-			return (await api.get<ProdutoEstoque[]>("/produtos")) ?? [];
+			const data = (await api.get<ProdutoEstoque[]>("/produtos")) ?? [];
+			writeOfflineCache(userId, "produtos", data);
+			return data;
 		}
-		const userId = await getCurrentUserId();
 		const { data, error } = await supabase
 			.from("produtos")
 			.select("*")
 			.eq("user_id", userId)
 			.order("nome", { ascending: true });
 		if (error) throw error;
-		return (data ?? []) as ProdutoEstoque[];
+		const lista = (data ?? []) as ProdutoEstoque[];
+		writeOfflineCache(userId, "produtos", lista);
+		return lista;
 	} catch (error) {
+		if (userId && isOfflineNetworkError(error)) {
+			const cached = readOfflineCache<ProdutoEstoque[]>(userId, "produtos");
+			if (cached) return cached;
+		}
 		logger.error("Erro ao obter produtos", error);
 		throw error;
 	}
@@ -207,19 +241,28 @@ export async function deduzirEstoqueProduto(
 // ==================== CULTURAS ====================
 
 export async function getCulturas(): Promise<Cultura[]> {
+	let userId = "";
 	try {
+		userId = await getCurrentUserId();
 		if (hasExternalApi) {
-			return (await api.get<Cultura[]>("/culturas")) ?? [];
+			const data = (await api.get<Cultura[]>("/culturas")) ?? [];
+			writeOfflineCache(userId, "culturas", data);
+			return data;
 		}
-		const userId = await getCurrentUserId();
 		const { data, error } = await supabase
 			.from("culturas")
 			.select("*")
 			.eq("user_id", userId)
 			.order("nome", { ascending: true });
 		if (error) throw error;
-		return data ?? [];
+		const lista = data ?? [];
+		writeOfflineCache(userId, "culturas", lista);
+		return lista;
 	} catch (error) {
+		if (userId && isOfflineNetworkError(error)) {
+			const cached = readOfflineCache<Cultura[]>(userId, "culturas");
+			if (cached) return cached;
+		}
 		logger.error("Erro ao obter culturas", error);
 		throw error;
 	}
@@ -278,20 +321,44 @@ export async function deleteCultura(id: string): Promise<void> {
 
 // ==================== PULVERIZAÇÕES ====================
 
+function sortProdutosOrdem(lista: Pulverizacao[]): Pulverizacao[] {
+	return lista.map((p) =>
+		Array.isArray(p.produtos) && p.produtos.length > 1
+			? {
+					...p,
+					produtos: [...p.produtos].sort((a, b) => a.ordem - b.ordem),
+				}
+			: p,
+	);
+}
+
 export async function getPulverizacoes(): Promise<Pulverizacao[]> {
+	let userId = "";
 	try {
+		userId = await getCurrentUserId();
 		if (hasExternalApi) {
-			return (await api.get<Pulverizacao[]>("/pulverizacoes")) ?? [];
+			const raw = (await api.get<Pulverizacao[]>("/pulverizacoes")) ?? [];
+			const merged = applyQueuedToggles(userId, sortProdutosOrdem(raw));
+			writeOfflineCache(userId, "pulverizacoes", merged);
+			return merged;
 		}
-		const userId = await getCurrentUserId();
 		const { data, error } = await supabase
 			.from("pulverizacoes")
-			.select("*")
+			.select("*, produtos:pulverizacao_produtos(*)")
 			.eq("user_id", userId)
 			.order("data", { ascending: true });
 		if (error) throw error;
-		return data ?? [];
+		const lista = applyQueuedToggles(
+			userId,
+			sortProdutosOrdem((data ?? []) as Pulverizacao[]),
+		);
+		writeOfflineCache(userId, "pulverizacoes", lista);
+		return lista;
 	} catch (error) {
+		if (userId && isOfflineNetworkError(error)) {
+			const cached = readOfflineCache<Pulverizacao[]>(userId, "pulverizacoes");
+			if (cached) return applyQueuedToggles(userId, cached);
+		}
 		logger.error("Erro ao obter pulverizações", error);
 		throw error;
 	}
@@ -305,6 +372,7 @@ export async function addPulverizacao(
 	dosagem: string,
 	volumeCalda: string,
 	observacao: string,
+	itens?: PulverizacaoItemInput[],
 ): Promise<Pulverizacao> {
 	try {
 		if (!culturaId || typeof culturaId !== "string") {
@@ -350,8 +418,46 @@ export async function addPulverizacao(
 			.select()
 			.single();
 		if (error) throw error;
+
+		let produtosSalvos: PulverizacaoProduto[] = [];
+		const itensValidos = (itens ?? []).filter(
+			(item) => item.nomeProduto.trim().length >= 2,
+		);
+		if (itensValidos.length > 0) {
+			const rows = itensValidos.map((item, idx) => ({
+				pulverizacao_id: pulverizacao.id,
+				user_id: userId,
+				produto_id: item.produtoId ?? null,
+				nome_produto: item.nomeProduto.trim(),
+				dosagem: item.dosagem.trim(),
+				quantidade_total:
+					item.quantidadeTotal !== undefined &&
+					item.quantidadeTotal !== null &&
+					item.quantidadeTotal >= 0
+						? item.quantidadeTotal
+						: null,
+				unidade: item.unidade?.trim() || null,
+				ordem: idx,
+			}));
+			const { data: insertedItems, error: itemsError } = await supabase
+				.from("pulverizacao_produtos")
+				.insert(rows)
+				.select();
+			if (itemsError) {
+				logger.warn("Pulverização salva, mas falha ao gravar itens da mistura", {
+					id: pulverizacao.id,
+					error: itemsError.message,
+				});
+			} else {
+				produtosSalvos = (insertedItems ?? []) as PulverizacaoProduto[];
+			}
+		}
+
 		logger.info("Pulverização criada com sucesso", { id: pulverizacao.id });
-		return pulverizacao as Pulverizacao;
+		return {
+			...(pulverizacao as Pulverizacao),
+			produtos: produtosSalvos,
+		};
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
 		logger.error("Erro ao adicionar pulverização", error);
@@ -359,30 +465,66 @@ export async function addPulverizacao(
 	}
 }
 
+async function applyRemoteToggle(id: string, novoStatus: boolean): Promise<void> {
+	if (hasExternalApi) {
+		await api.patch(`/pulverizacoes/${id}/toggle`, { concluida: novoStatus });
+		return;
+	}
+	const { error } = await supabase
+		.from("pulverizacoes")
+		.update({ concluida: novoStatus })
+		.eq("id", id);
+	if (error) throw error;
+}
+
 export async function togglePulverizacao(
 	id: string,
 	concluida: boolean,
-): Promise<void> {
+): Promise<{ offlineQueued: boolean }> {
+	if (!id || typeof id !== "string") {
+		throw new ValidationError("ID da pulverização inválido");
+	}
+	const novoStatus = !concluida;
+	let userId = "";
+
 	try {
-		if (!id || typeof id !== "string") {
-			throw new ValidationError("ID da pulverização inválido");
+		userId = await getCurrentUserId();
+		if (typeof navigator !== "undefined" && navigator.onLine === false) {
+			enqueuePulverizacaoToggle(userId, id, novoStatus);
+			return { offlineQueued: true };
 		}
 
-		if (hasExternalApi) {
-			await api.patch(`/pulverizacoes/${id}/toggle`, { concluida: !concluida });
-		} else {
-			const { error } = await supabase
-				.from("pulverizacoes")
-				.update({ concluida: !concluida })
-				.eq("id", id);
-			if (error) throw error;
+		await applyRemoteToggle(id, novoStatus);
+		const cached = readOfflineCache<Pulverizacao[]>(userId, "pulverizacoes");
+		if (cached) {
+			writeOfflineCache(
+				userId,
+				"pulverizacoes",
+				cached.map((p) => (p.id === id ? { ...p, concluida: novoStatus } : p)),
+			);
 		}
-		logger.info("Status da pulverização alternado", { id, novo_status: !concluida });
+		logger.info("Status da pulverização alternado", {
+			id,
+			novo_status: novoStatus,
+		});
+		return { offlineQueued: false };
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
+		if (userId && isOfflineNetworkError(error)) {
+			enqueuePulverizacaoToggle(userId, id, novoStatus);
+			return { offlineQueued: true };
+		}
 		logger.error("Erro ao alternar status da pulverização", error, { id });
 		throw error;
 	}
+}
+
+export async function sincronizarFilaOffline(): Promise<{
+	synced: number;
+	remaining: number;
+}> {
+	const userId = await getCurrentUserId();
+	return flushOfflineQueue(userId, applyRemoteToggle);
 }
 
 export async function deletePulverizacao(id: string): Promise<void> {
@@ -408,19 +550,28 @@ export async function deletePulverizacao(id: string): Promise<void> {
 // ==================== ÁREAS & VÍNCULOS ====================
 
 export async function getAreas(): Promise<Area[]> {
+	let userId = "";
 	try {
+		userId = await getCurrentUserId();
 		if (hasExternalApi) {
-			return (await api.get<Area[]>("/areas")) ?? [];
+			const data = (await api.get<Area[]>("/areas")) ?? [];
+			writeOfflineCache(userId, "areas", data);
+			return data;
 		}
-		const userId = await getCurrentUserId();
 		const { data, error } = await supabase
 			.from("areas")
 			.select("*")
 			.eq("user_id", userId)
 			.order("nome", { ascending: true });
 		if (error) throw error;
-		return data ?? [];
+		const lista = data ?? [];
+		writeOfflineCache(userId, "areas", lista);
+		return lista;
 	} catch (error) {
+		if (userId && isOfflineNetworkError(error)) {
+			const cached = readOfflineCache<Area[]>(userId, "areas");
+			if (cached) return cached;
+		}
 		logger.error("Erro ao obter áreas", error);
 		throw error;
 	}

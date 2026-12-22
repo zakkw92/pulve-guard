@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SprayCan, Check, Trash2, ListX } from "lucide-react";
 import { getPulverizacoes, getCulturas, togglePulverizacao, deletePulverizacao, type Pulverizacao, type Cultura } from "@/lib/db";
+import { OFFLINE_SYNCED_EVENT } from "@/lib/offlineSync";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -26,7 +27,11 @@ export default function HistoricoPage() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    window.addEventListener(OFFLINE_SYNCED_EVENT, load);
+    return () => window.removeEventListener(OFFLINE_SYNCED_EVENT, load);
+  }, [load]);
 
   const culturasMap = useMemo(
     () => new Map(culturas.map((c) => [c.id, c])),
@@ -35,8 +40,15 @@ export default function HistoricoPage() {
   const getCultura = (id: string) => culturasMap.get(id);
 
   const handleToggle = async (p: Pulverizacao) => {
-    try { await togglePulverizacao(p.id, p.concluida); load(); }
-    catch { toast.error("Erro"); }
+    try {
+      const { offlineQueued } = await togglePulverizacao(p.id, p.concluida);
+      if (offlineQueued) {
+        toast.info("Salvo no aparelho — sincroniza quando voltar o sinal.");
+      }
+      load();
+    } catch {
+      toast.error("Erro");
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -109,7 +121,20 @@ export default function HistoricoPage() {
                     </div>
                     <div className="historico-card__info">
                       <p className="historico-card__nome">{cultura?.nome || "Cultura"}</p>
-                      {irr.produto && <p className="historico-card__produto">{irr.produto}</p>}
+                      {irr.produtos && irr.produtos.length > 1 ? (
+                        <p className="historico-card__produto">
+                          Mistura ({irr.produtos.length}):{" "}
+                          {irr.produtos
+                            .map((item) =>
+                              item.dosagem
+                                ? `${item.nome_produto} (${item.dosagem})`
+                                : item.nome_produto,
+                            )
+                            .join(" + ")}
+                        </p>
+                      ) : (
+                        irr.produto && <p className="historico-card__produto">{irr.produto}</p>
+                      )}
                     </div>
                     <span className={`historico-card__status ${irr.concluida ? "historico-card__status--done" : "historico-card__status--pending"}`}>
                       {irr.concluida ? "Concluída" : "Pendente"}

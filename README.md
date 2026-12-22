@@ -20,10 +20,10 @@
 * **Alerta climático no agendamento:** dentro do painel lateral (**Sheet**), avisa sobre horários de pico de calor/vento (10h–16h) com ajuste em 1 clique para `06:00`.
 * **Notificações nativas:** lembretes prévios via Web Notifications API para pulverizações pendentes.
 
-### 🧪 2. Calculadora de Calda Integrada
-* Integrada diretamente no mesmo **Sheet** de agendamento (sem modais empilhados).
-* Exibe na própria tela o plano completo: **água total**, **número de abastecimentos**, **dosagem exata por tanque cheio** e **receita da saideira (tanque fracionado)**.
-* Exportação da recomendação técnica em **PDF** e aplicação direta no agendamento.
+### 🧪 2. Mistura de Tanque & Calculadora de Calda Integrada
+* Suporte a **múltiplos produtos por aplicação** (ex.: fungicida + inseticida + adjuvante), salvos de forma estruturada em `pulverizacao_produtos` com baixa atômica individual no estoque.
+* Calculadora integrada diretamente no mesmo **Sheet** de agendamento (sem modais empilhados), exibindo **água total**, **número de abastecimentos**, **dosagem por tanque cheio** e **receita da saideira** para toda a mistura.
+* Exportação da receita completa da mistura em **PDF** e aplicação direta no agendamento.
 
 ### 📦 3. Controle & Baixa Atômica de Estoque (`/estoque`)
 * **Cadastro por foto (rótulo ou nota fiscal):** o botão **Ler rótulo / NF** comprime a foto no navegador e envia para `/api/ia/ler-produto` (Gemini Vision), preenchendo nome, categoria, saldo, unidade e estoque mínimo automaticamente.
@@ -31,7 +31,7 @@
 * Alertas visuais de reposição (*Em Estoque*, *Estoque Baixo* e *Esgotado*) e edição em painel lateral (**Sheet**).
 
 ### 🌦️ 4. Clima em Tempo Real & Janela de Pulverização
-* Geolocalização automática via GPS (`navigator.geolocation`) com busca manual de cidade **inline** (OpenWeatherMap com requisições paralelas).
+* Geolocalização automática via GPS (`navigator.geolocation`) com busca manual de cidade **inline**, via proxy seguro `/api/clima/previsao` (chave OpenWeatherMap mantida somente no servidor + cache local).
 * **Motor agronômico instantâneo (Embrapa/ANDEF):** classifica vento, umidade, temperatura e chuva em um índice `0–100` e aponta a melhor janela nos próximos dias.
 * **Recomendação técnica (Gemini):** via `/api/clima/analise`, gera orientação prática considerando o defensivo informado e a previsão dos próximos dias.
 
@@ -40,9 +40,10 @@
 * KPIs operacionais em `tabular-nums`, gráfico comparativo por cultura (Recharts com lazy-loading) e ranking de conclusão.
 * **Resumo operacional (Gemini):** via `/api/ia/relatorio`, cruza operações pendentes do período com insumos em alerta de estoque — quando gerado, é incluído automaticamente no **PDF** exportado.
 
-### ☀️ 6. Visual "Caderno de Campo" & Modo Campo (Alto Contraste)
+### ☀️ 6. Visual "Caderno de Campo", Modo Campo & PWA Offline
 * Interface fosca inspirada em caderno técnico agrícola (**Plus Jakarta Sans** + **JetBrains Mono** para dados e medidas).
 * **Modo Campo:** alternador de 1 toque no cabeçalho (persistido no `localStorage`) que ativa alto contraste para leitura sob sol direto, bordas de `2px` e alvos de toque mínimos de `44px`.
+* **PWA instalável & uso offline no talhão:** Service Worker + cache local isolado por usuário (agenda, culturas, estoque e áreas) + fila offline para concluir pulverizações sem sinal e sincronizar automaticamente quando o 4G voltar.
 
 ### 🛡️ 7. Segurança, Áreas, Culturas e LGPD
 * Gestão de talhões/áreas (`/areas`), vínculo anual área × cultura, cadastro de culturas (`/culturas`) e histórico filtrável (`/historico`).
@@ -55,11 +56,12 @@
 
 * **Frontend:** React 18, Vite 5, TypeScript 5.8, TailwindCSS 3.4, Shadcn/ui (Radix UI), Lucide React, Recharts, jsPDF.
 * **Serverless API (Vercel Functions):** endpoints em `api/` autenticados via JWT do Supabase Auth:
+  * `GET /api/clima/previsao` — proxy seguro da OpenWeatherMap (clima atual + previsão diária)
   * `POST /api/clima/analise` — recomendação agronômica climática
   * `POST /api/ia/agendar` — extração estruturada de comando por voz/texto
   * `POST /api/ia/ler-produto` — leitura de rótulo/nota fiscal via visão computacional
   * `POST /api/ia/relatorio` — diagnóstico executivo do período × estoque
-* **Banco de Dados & Auth:** Supabase (PostgreSQL 17, Auth, RLS otimizado, índices de FK e RPC `deduzir_estoque_produto`).
+* **Banco de Dados & Auth:** Supabase (PostgreSQL 17, Auth, RLS otimizado, índices de FK, tabela `pulverizacao_produtos` para mistura de tanque e RPC `deduzir_estoque_produto`).
 * **Testes & Qualidade:** Vitest, React Testing Library, ESLint e verificação visual Hallmark (`sloplint`).
 
 ---
@@ -70,14 +72,14 @@
 ```env
 VITE_SUPABASE_URL=https://<seu-projeto>.supabase.co
 VITE_SUPABASE_ANON_KEY=<sua-anon-key>
-VITE_FORECAST_API_KEY=<sua-chave-openweathermap>
-# Opcional: URL de backend externo (sem ela, CRUD usa Supabase RLS + RPC e IA usa Vercel Functions /api/*)
+# Opcional: URL de backend externo (sem ela, CRUD usa Supabase RLS + RPC e clima/IA usam Vercel Functions /api/*)
 VITE_API_URL=
 ```
 
 ### Servidor / Vercel Functions (somente backend — nunca prefixar com `VITE_`)
 ```env
 GEMINI_API_KEY=<sua-chave-google-ai-studio>
+OPENWEATHER_API_KEY=<sua-chave-openweathermap>
 # Opcional (padrão: gemini-2.5-flash)
 GEMINI_MODEL=gemini-2.5-flash
 ```
@@ -104,7 +106,7 @@ npm run dev
 
 ## 🧪 Testes Automatizados
 
-O projeto possui **8 suítes (27 testes unitários)** cobrindo cálculo de calda, motor de janela climática, validações, notificações, relatórios, Modo Campo e endpoints de IA:
+O projeto possui **10 suítes (36 testes unitários)** cobrindo cálculo de calda e mistura de tanque, motor de janela climática, validações, notificações, relatórios, Modo Campo, cache/fila offline e endpoints serverless (clima + IA):
 
 ```bash
 npm run test
