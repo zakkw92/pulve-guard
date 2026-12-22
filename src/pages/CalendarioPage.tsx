@@ -208,7 +208,7 @@ export default function CalendarioPage() {
 
             {notifPermission === "granted" && (
                 <div className="notif-granted">
-                    <Bell className="h-[18px] w-[18px] text-white shrink-0" />
+                    <Bell className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                     <span>Notificações ativas</span>
                 </div>
             )}
@@ -292,7 +292,7 @@ export default function CalendarioPage() {
                                 onClick={() => setDialogOpen(true)}
                                 className="dia-header__btn"
                             >
-                                <Plus className="h-4 w-4" />
+                                <Plus className="h-4 w-4" aria-hidden="true" />
                                 Agendar
                             </Button>
                         </div>

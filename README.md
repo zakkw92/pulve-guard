@@ -1,87 +1,102 @@
-# 🌿 Pulve Guard — Smart Agricultural Spraying & Inventory Platform
+# 🌿 Pulve Guard — Gestão Agrícola e Controle de Pulverização
 
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Gemini](https://img.shields.io/badge/Gemini_API-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
 [![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://pulve-guard.vercel.app)
 
-### English Overview
-
-**Pulve Guard** is a full-stack web application for agricultural spraying operations: scheduling field applications, calculating spray-tank mixtures (including partial/remainder tanks), tracking agrochemical inventory with automatic stock deduction, checking real-time GPS weather conditions, and exporting management PDF reports.
-
-- **Stack:** React 18, TypeScript, Vite, TailwindCSS, Radix/shadcn UI, TanStack React Query, Recharts, jsPDF, Supabase (PostgreSQL + RLS), and Vitest.
-- **Quick Start:** Copy `.env.example` to `.env`, run `npm install`, then `npm run dev` (or `npm test` for unit tests).
-- **Active Roadmap:** Transactional/idempotent stock deduction & audit logs, weather-window safety rules (wind/rain thresholds), and expanded Vitest coverage across business logic.
+**Pulve Guard** é uma plataforma web para gestão operacional de pulverizações agrícolas: agendamento por voz ou texto, avaliação climática em tempo real, cálculo de calda com receita de tanque cheio e saideira, controle atômico de estoque com leitura de rótulos/notas por foto, relatórios gerenciais em PDF e **Modo Campo** de alto contraste para uso sob sol forte.
 
 ---
 
-### Visão Geral (PT-BR)
+## ✨ Funcionalidades
 
-**Pulve Guard** é uma plataforma web completa para gestão agrícola inteligente, agendamento de pulverizações, cálculo de calda, controle e baixa automática de estoque de insumos, monitoramento climático via GPS e emissão de relatórios gerenciais em PDF.
+### 📅 1. Calendário & Agendamento Inteligente (`/`)
+* **Faixa climática proativa no topo:** exibe na abertura o semáforo da janela de pulverização (*Ideal*, *Atenção* ou *Evitar*), temperatura, velocidade do vento e umidade.
+* **Agendamento rápido por voz ou texto:** dite em português (Web Speech API) ou escreva frases naturais (ex.: *"Amanhã 06h, 1,5 L/ha Opera na Soja, 150 L calda"*) e a função serverless `/api/ia/agendar` (Gemini) preenche o painel lateral automaticamente, vinculando cultura e produto do estoque.
+* **Alerta climático no agendamento:** dentro do painel lateral (**Sheet**), avisa sobre horários de pico de calor/vento (10h–16h) com ajuste em 1 clique para `06:00`.
+* **Notificações nativas:** lembretes prévios via Web Notifications API para pulverizações pendentes.
 
----
+### 🧪 2. Calculadora de Calda Integrada
+* Integrada diretamente no mesmo **Sheet** de agendamento (sem modais empilhados).
+* Exibe na própria tela o plano completo: **água total**, **número de abastecimentos**, **dosagem exata por tanque cheio** e **receita da saideira (tanque fracionado)**.
+* Exportação da recomendação técnica em **PDF** e aplicação direta no agendamento.
 
-## ✨ Principais Funcionalidades
+### 📦 3. Controle & Baixa Atômica de Estoque (`/estoque`)
+* **Cadastro por foto (rótulo ou nota fiscal):** o botão **Ler rótulo / NF** comprime a foto no navegador e envia para `/api/ia/ler-produto` (Gemini Vision), preenchendo nome, categoria, saldo, unidade e estoque mínimo automaticamente.
+* **Baixa atômica no PostgreSQL:** ao agendar uma pulverização com insumo cadastrado, o saldo é deduzido via RPC `deduzir_estoque_produto` com bloqueio de linha (`FOR UPDATE`), evitando condições de corrida.
+* Alertas visuais de reposição (*Em Estoque*, *Estoque Baixo* e *Esgotado*) e edição em painel lateral (**Sheet**).
 
-### 📅 1. Agendamento & Calendário de Pulverizações (`/`)
-* Registro detalhado de operações por cultura, data, horário, tipo de produto, dosagem (L/ha ou g/ha) e volume de calda.
-* Status em tempo real (*Pendente* vs. *Concluída*) com cálculo de progresso diário.
-* Notificações nativas do navegador via Web Notifications API para lembretes prévios de aplicação.
+### 🌦️ 4. Clima em Tempo Real & Janela de Pulverização
+* Geolocalização automática via GPS (`navigator.geolocation`) com busca manual de cidade **inline** (OpenWeatherMap com requisições paralelas).
+* **Motor agronômico instantâneo (Embrapa/ANDEF):** classifica vento, umidade, temperatura e chuva em um índice `0–100` e aponta a melhor janela nos próximos dias.
+* **Recomendação técnica (Gemini):** via `/api/clima/analise`, gera orientação prática considerando o defensivo informado e a previsão dos próximos dias.
 
-### 📦 2. Controle & Baixa Automática de Estoque (`/estoque`)
-* Cadastro completo de insumos e defensivos por categoria (*Fungicidas, Herbicidas, Inseticidas, Acaricidas, Adjuvantes, Fertilizantes*).
-* Monitoramento de **Estoque Mínimo** com alertas visuais automáticos:
-  - 🟢 *Em Estoque* (saldo normal)
-  - 🟡 *Estoque Baixo* (atingiu o limite de alerta)
-  - 🔴 *Esgotado* (saldo zerado)
-* **Baixa Automática**: Ao agendar uma pulverização, o sistema lê o saldo do produto no estoque em tempo real e deduz automaticamente o volume consumido após a confirmação.
+### 📊 5. Relatórios Gerenciais & Resumo Operacional (`/relatorios`)
+* Atalhos rápidos de período (*7 dias*, *30 dias*, *Este mês*, *Este ano*) e seletores de data.
+* KPIs operacionais em `tabular-nums`, gráfico comparativo por cultura (Recharts com lazy-loading) e ranking de conclusão.
+* **Resumo operacional (Gemini):** via `/api/ia/relatorio`, cruza operações pendentes do período com insumos em alerta de estoque — quando gerado, é incluído automaticamente no **PDF** exportado.
 
-### 🧪 3. Calculadora de Calda & Abastecimento de Tanques
-* Cálculo preciso do volume total de calda e de água necessários para cobrir o talhão.
-* Receita com dosagem por hectare, dosagem por tanque cheio e cálculo da "saideira" (tanque fracionado).
-* Exportação da recomendação técnica diretamente em **PDF Profissional**.
+### ☀️ 6. Visual "Caderno de Campo" & Modo Campo (Alto Contraste)
+* Interface fosca inspirada em caderno técnico agrícola (**Plus Jakarta Sans** + **JetBrains Mono** para dados e medidas).
+* **Modo Campo:** alternador de 1 toque no cabeçalho (persistido no `localStorage`) que ativa alto contraste para leitura sob sol direto, bordas de `2px` e alvos de toque mínimos de `44px`.
 
-### 🛰️ 4. Clima em Tempo Real com Geolocalização GPS
-* Captura automática da latitude e longitude do navegador via Web Geolocation API (`navigator.geolocation`).
-* Exibição de temperatura, velocidade do vento, umidade e probabilidade de chuva em tempo real via OpenWeatherMap API.
-* Fallback inteligente com busca manual por nome da cidade e recarga de coordenadas GPS.
-
-### 📄 5. Relatórios Gerenciais & Exportação em PDF (`/relatorios`)
-* Filtros flexíveis por intervalo de datas.
-* Quadro de KPIs operacionais (Total de Aplicações, Taxa de Conclusão %, Pendentes).
-* Gráficos por cultura com Recharts.
-* Botão **"Baixar PDF"** para exportar relatórios executivos com cabeçalho oficial **PULVE GUARD** (`#1B4D3E`), data/hora de emissão e tabelas detalhadas.
-
-### 🛡️ 6. Transparência & Conformidade com a LGPD
-* **Banner de Cookies & Privacidade** no rodapé para esclarecer o uso exclusivo de dados de GPS para a previsão meteorológica agrícola.
-* **Modal de Termos de Uso & Política de Privacidade** em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+### 🛡️ 7. Segurança, Áreas, Culturas e LGPD
+* Gestão de talhões/áreas (`/areas`), vínculo anual área × cultura, cadastro de culturas (`/culturas`) e histórico filtrável (`/historico`).
+* Isolamento de dados por usuário com **Row Level Security (RLS)** otimizado no PostgreSQL (`(select auth.uid())`) e chaves de IA mantidas exclusivamente no servidor.
+* Banner de cookies e modal de Termos de Uso e Privacidade em conformidade com a **LGPD (Lei nº 13.709/2018)**.
 
 ---
 
 ## 🛠️ Arquitetura & Tecnologias
 
-* **Frontend**: React 18, Vite, TypeScript, TailwindCSS, Shadcn/ui (Radix UI), Lucide Icons, Recharts, jsPDF, Vitest.
-* **Backend API**: Node.js, Express 5, TypeScript, Supabase JS Client.
-* **Banco de Dados**: Supabase (PostgreSQL com Row Level Security).
-* **Desempenho & Otimização**: Imagens comprimidas em alta eficiência (-95% de tamanho), suporte a LCP acelerado, meta tags SEO completas e roteamento SPA via `vercel.json`.
+* **Frontend:** React 18, Vite 5, TypeScript 5.8, TailwindCSS 3.4, Shadcn/ui (Radix UI), Lucide React, Recharts, jsPDF.
+* **Serverless API (Vercel Functions):** endpoints em `api/` autenticados via JWT do Supabase Auth:
+  * `POST /api/clima/analise` — recomendação agronômica climática
+  * `POST /api/ia/agendar` — extração estruturada de comando por voz/texto
+  * `POST /api/ia/ler-produto` — leitura de rótulo/nota fiscal via visão computacional
+  * `POST /api/ia/relatorio` — diagnóstico executivo do período × estoque
+* **Banco de Dados & Auth:** Supabase (PostgreSQL 17, Auth, RLS otimizado, índices de FK e RPC `deduzir_estoque_produto`).
+* **Testes & Qualidade:** Vitest, React Testing Library, ESLint e verificação visual Hallmark (`sloplint`).
 
 ---
 
-## 💻 Instalação & Execução Local
+## 🔐 Variáveis de Ambiente
+
+### Frontend (`.env` / Vercel)
+```env
+VITE_SUPABASE_URL=https://<seu-projeto>.supabase.co
+VITE_SUPABASE_ANON_KEY=<sua-anon-key>
+VITE_FORECAST_API_KEY=<sua-chave-openweathermap>
+# Opcional: URL de backend externo (sem ela, CRUD usa Supabase RLS + RPC e IA usa Vercel Functions /api/*)
+VITE_API_URL=
+```
+
+### Servidor / Vercel Functions (somente backend — nunca prefixar com `VITE_`)
+```env
+GEMINI_API_KEY=<sua-chave-google-ai-studio>
+# Opcional (padrão: gemini-2.5-flash)
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+---
+
+## 💻 Execução Local
 
 ```bash
 # 1. Clonar o repositório
 git clone https://github.com/zakkw92/pulve-guard.git
-
-# 2. Entrar na pasta do projeto
 cd pulve-guard
 
-# 3. Instalar as dependências
+# 2. Instalar dependências
 npm install
 
-# 4. Iniciar o servidor de desenvolvimento
+# 3. Configurar o arquivo .env com as variáveis acima
+
+# 4. Rodar em desenvolvimento
 npm run dev
 ```
 
@@ -89,18 +104,16 @@ npm run dev
 
 ## 🧪 Testes Automatizados
 
-O projeto utiliza **Vitest** para garantia da qualidade e testes unitários das regras matemáticas de cálculo de calda:
+O projeto possui **8 suítes (27 testes unitários)** cobrindo cálculo de calda, motor de janela climática, validações, notificações, relatórios, Modo Campo e endpoints de IA:
 
 ```bash
-# Executar a suíte de testes unitários
 npm run test
 ```
 
 ---
 
-## 🌐 Deploy em Produção
+## 🌐 Produção
 
-A aplicação está publicada e atualizada no Vercel:  
 👉 **[https://pulve-guard.vercel.app](https://pulve-guard.vercel.app)**
 
 ---
