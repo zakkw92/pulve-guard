@@ -20,7 +20,7 @@ import {
 	avaliarJanelaPulverizacao,
 	encontrarMelhorJanela,
 } from "@/lib/janelaPulverizacao";
-import { api } from "@/services/api";
+import { api, hasExternalApi } from "@/services/api";
 import "@/styles/WeatherCard.css";
 
 interface WeatherCardProps {
@@ -72,6 +72,12 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 
 	const handleAnalisarComIA = async () => {
 		if (!climaAtual || !avaliacaoAtual) return;
+		if (!hasExternalApi) {
+			setIaErro(
+				"Configure VITE_API_URL no ambiente para habilitar a recomendação detalhada com Gemini IA.",
+			);
+			return;
+		}
 		setIaLoading(true);
 		setIaErro(null);
 		try {
