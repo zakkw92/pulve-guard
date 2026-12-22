@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,8 @@ import {
 	Edit2,
 	TrendingDown,
 	CheckCircle2,
+	Camera,
+	Loader2,
 } from "lucide-react";
 import {
 	getProdutos,
@@ -35,9 +37,41 @@ import {
 	deleteProdutoEstoque,
 	type ProdutoEstoque,
 } from "@/lib/db";
+import { api } from "@/services/api";
 import type { CategoriaProduto, UnidadeMedida } from "@/types/produto.types";
 import { toast } from "sonner";
 import "../styles/EstoquePage.css";
+
+async function compressImageToBase64(file: File): Promise<{ base64: string; mimeType: string }> {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onerror = () => reject(new Error("Falha ao ler a imagem"));
+		reader.onload = () => {
+			const img = new Image();
+			img.onerror = () => reject(new Error("Formato de imagem inválido"));
+			img.onload = () => {
+				const maxSide = 1280;
+				const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+				const canvas = document.createElement("canvas");
+				canvas.width = Math.round(img.width * scale);
+				canvas.height = Math.round(img.height * scale);
+				const ctx = canvas.getContext("2d");
+				if (!ctx) {
+					reject(new Error("Erro ao processar imagem"));
+					return;
+				}
+				ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+				const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+				resolve({
+					base64: dataUrl.replace(/^data:image\/jpeg;base64,/, ""),
+					mimeType: "image/jpeg",
+				});
+			};
+			img.src = String(reader.result);
+		};
+		reader.readAsDataURL(file);
+	});
+}
 
 const CATEGORIAS: CategoriaProduto[] = [
 	"Fungicida",
@@ -64,6 +98,46 @@ export default function EstoquePage() {
 	const [quantidade, setQuantidade] = useState("");
 	const [unidade, setUnidade] = useState<UnidadeMedida>("L");
 	const [estoqueMinimo, setEstoqueMinimo] = useState("");
+	const [lendoFoto, setLendoFoto] = useState(false);
+	const fotoInputRef = useRef<HTMLInputElement | null>(null);
+
+	const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		e.target.value = "";
+		if (!file) return;
+
+		setLendoFoto(true);
+		try {
+			const { base64, mimeType } = await compressImageToBase64(file);
+			const extraido = await api.post<{
+				nome: string;
+				categoria: CategoriaProduto;
+				quantidade_atual: number;
+				unidade: UnidadeMedida;
+				estoque_minimo: number;
+				observacao?: string;
+			}>("/ia/ler-produto", { imageBase64: base64, mimeType });
+
+			setEditingProduto(null);
+			setNome(extraido.nome);
+			setCategoria(extraido.categoria);
+			setQuantidade(String(extraido.quantidade_atual));
+			setUnidade(extraido.unidade);
+			setEstoqueMinimo(String(extraido.estoque_minimo));
+			setDialogOpen(true);
+			toast.success(
+				extraido.observacao
+					? `Produto identificado! ${extraido.observacao}`
+					: "Produto identificado pela IA! Confira os dados e salve.",
+			);
+		} catch (err: unknown) {
+			toast.error(
+				(err as Error).message || "Não foi possível ler a imagem com IA",
+			);
+		} finally {
+			setLendoFoto(false);
+		}
+	};
 
 	const carregarProdutos = useCallback(async () => {
 		try {
@@ -198,7 +272,28 @@ export default function EstoquePage() {
 						Gestão de insumos, defensivos e saldos em tempo real
 					</p>
 				</div>
-				<div>
+				<div className="flex items-center gap-2">
+					<input
+						ref={fotoInputRef}
+						type="file"
+						accept="image/*"
+						capture="environment"
+						onChange={handleFotoChange}
+						className="hidden"
+					/>
+					<Button
+						variant="secondary"
+						onClick={() => fotoInputRef.current?.click()}
+						disabled={lendoFoto}
+						className="gap-2"
+					>
+						{lendoFoto ? (
+							<Loader2 className="h-4 w-4 animate-spin" />
+						) : (
+							<Camera className="h-4 w-4" />
+						)}
+						{lendoFoto ? "Lendo foto..." : "Foto (IA)"}
+					</Button>
 					<Button
 						onClick={handleOpenNewDialog}
 						className="estoque-header__button"

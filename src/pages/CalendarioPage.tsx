@@ -7,13 +7,21 @@ import { Plus, SprayCan, Check, Trash2, Bell } from "lucide-react";
 import {
     getPulverizacoes,
     getCulturas,
+    getProdutos,
     togglePulverizacao,
     deletePulverizacao,
     type Pulverizacao,
     type Cultura,
+    type ProdutoEstoque,
 } from "@/lib/db";
 import { NovaIrrigacaoDialog } from "@/components/NovaIrrigacaoDialog";
 import { WeatherDialog } from "@/components/WeatherDialog";
+import {
+    CalendarioIaBar,
+    type AgendamentoPrefill,
+} from "@/components/CalendarioIaBar";
+import { useWeather } from "@/hooks/useWeather";
+import { avaliarJanelaPulverizacao } from "@/lib/janelaPulverizacao";
 import {
     requestNotificationPermission,
     isNotificationSupported,
@@ -21,7 +29,7 @@ import {
     scheduleAllPendingNotifications,
     cancelNotification,
 } from "@/lib/notifications";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import "../styles/pages.css";
@@ -30,21 +38,44 @@ import "../styles/CalendarioPage.css";
 export default function CalendarioPage() {
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [aiPrefill, setAiPrefill] = useState<AgendamentoPrefill | null>(null);
     const [pulverizacoes, setPulverizacoes] = useState<Pulverizacao[]>([]);
     const [culturas, setCulturas] = useState<Cultura[]>([]);
+    const [produtos, setProdutos] = useState<ProdutoEstoque[]>([]);
     const [notifPermission, setNotifPermission] = useState<string>(
         getNotificationPermission(),
     );
     const [loading, setLoading] = useState(true);
+    const { climaAtual } = useWeather("Passo Fundo");
+
+    const climaResumo = useMemo(() => {
+        if (!climaAtual) return null;
+        const ventoKmh = (climaAtual.wind?.speed ?? 0) * 3.6;
+        return {
+            cidade: climaAtual.name,
+            tempC: climaAtual.main.temp,
+            umidade: climaAtual.main.humidity,
+            ventoKmh,
+            avaliacao: avaliarJanelaPulverizacao({
+                tempC: climaAtual.main.temp,
+                umidade: climaAtual.main.humidity,
+                ventoKmh,
+                weatherMain: climaAtual.weather?.[0]?.main,
+                chuvaMm: climaAtual.rain?.["1h"] ?? climaAtual.rain?.["3h"],
+            }),
+        };
+    }, [climaAtual]);
 
     const loadData = useCallback(async () => {
         try {
-            const [p, c] = await Promise.all([
+            const [p, c, prod] = await Promise.all([
                 getPulverizacoes(),
                 getCulturas(),
+                getProdutos().catch(() => [] as ProdutoEstoque[]),
             ]);
             setPulverizacoes(p);
             setCulturas(c);
+            setProdutos(prod);
         } catch {
             toast.error("Erro ao carregar dados");
         } finally {
@@ -181,6 +212,23 @@ export default function CalendarioPage() {
                     <span>Notificações ativas</span>
                 </div>
             )}
+
+            <CalendarioIaBar
+                culturas={culturas}
+                produtos={produtos}
+                dataReferencia={format(new Date(), "yyyy-MM-dd")}
+                climaResumo={climaResumo}
+                onExtracted={(prefill) => {
+                    if (prefill.data) {
+                        const parsed = parseISO(prefill.data);
+                        if (!Number.isNaN(parsed.getTime())) {
+                            setSelectedDate(parsed);
+                        }
+                    }
+                    setAiPrefill(prefill);
+                    setDialogOpen(true);
+                }}
+            />
 
             <div className="calendario-layout">
                 {/* Calendário */}
@@ -378,9 +426,22 @@ export default function CalendarioPage() {
 
             <NovaIrrigacaoDialog
                 open={dialogOpen}
-                onOpenChange={setDialogOpen}
+                onOpenChange={(open) => {
+                    setDialogOpen(open);
+                    if (!open) setAiPrefill(null);
+                }}
                 defaultDate={dateStr}
                 onSaved={loadData}
+                prefill={aiPrefill}
+                climaAlerta={
+                    climaResumo
+                        ? {
+                              avaliacao: climaResumo.avaliacao,
+                              ventoKmh: climaResumo.ventoKmh,
+                              tempC: climaResumo.tempC,
+                          }
+                        : null
+                }
             />
         </div>
     );

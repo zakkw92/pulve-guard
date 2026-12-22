@@ -188,10 +188,11 @@ export interface DadosPdfRelatorio {
     endDate: Date;
     pulverizacoes: Pulverizacao[];
     culturas: Cultura[];
+    diagnosticoIa?: string;
 }
 
 export function gerarPdfRelatorio(dados: DadosPdfRelatorio) {
-    const { startDate, endDate, pulverizacoes, culturas } = dados;
+    const { startDate, endDate, pulverizacoes, culturas, diagnosticoIa } = dados;
 
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -266,6 +267,30 @@ export function gerarPdfRelatorio(dados: DadosPdfRelatorio) {
     });
 
     y += 25;
+
+    // Diagnóstico IA (opcional)
+    if (diagnosticoIa?.trim()) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        const linhasIa = doc.splitTextToSize(diagnosticoIa.trim(), pageWidth - 38) as string[];
+        const boxHeight = Math.max(16, 10 + linhasIa.length * 4.2);
+
+        doc.setFillColor(240, 249, 244);
+        doc.setDrawColor(167, 215, 187);
+        doc.roundedRect(15, y, pageWidth - 30, boxHeight, 2, 2, "FD");
+
+        doc.setTextColor(27, 77, 62);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text("Diagnóstico Executivo (IA)", 19, y + 6);
+
+        doc.setTextColor(45, 55, 50);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(linhasIa, 19, y + 11.5);
+
+        y += boxHeight + 7;
+    }
 
     // Seção 2: Desempenho por Cultura
     doc.setTextColor(27, 77, 62);

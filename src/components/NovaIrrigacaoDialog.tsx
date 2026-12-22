@@ -6,6 +6,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 import {
 	getCulturas,
 	addPulverizacao,
@@ -20,6 +21,8 @@ import { CalculadoraCaldaDialog } from "@/components/CalculadoraCaldaDialog";
 import { CulturaSection } from "@/components/sections/CulturaSection";
 import { ProdutoDosagemSection } from "@/components/sections/ProdutoDosagemSection";
 import { AgendamentoSection } from "@/components/sections/AgendamentoSection";
+import type { AgendamentoPrefill } from "@/components/CalendarioIaBar";
+import type { AvaliacaoJanela } from "@/lib/janelaPulverizacao";
 import "../styles/components/NovaIrrigacaoDialog.css";
 
 interface Props {
@@ -27,6 +30,12 @@ interface Props {
 	onOpenChange: (open: boolean) => void;
 	defaultDate: string;
 	onSaved: () => void;
+	prefill?: AgendamentoPrefill | null;
+	climaAlerta?: {
+		avaliacao: AvaliacaoJanela;
+		ventoKmh: number;
+		tempC: number;
+	} | null;
 }
 
 export function NovaIrrigacaoDialog({
@@ -34,6 +43,8 @@ export function NovaIrrigacaoDialog({
 	onOpenChange,
 	defaultDate,
 	onSaved,
+	prefill,
+	climaAlerta,
 }: Props) {
 	const [culturaId, setCulturaId] = useState("");
 	const [horario, setHorario] = useState("06:00");
@@ -63,6 +74,23 @@ export function NovaIrrigacaoDialog({
 				.then(([cList, pList]) => {
 					setCulturas(cList);
 					setProdutosEstoque(pList);
+					if (prefill) {
+						if (prefill.culturaId && cList.some((c) => c.id === prefill.culturaId)) {
+							setCulturaId(prefill.culturaId);
+						}
+						if (prefill.horario) setHorario(prefill.horario);
+						if (prefill.dosagem) setDosagem(prefill.dosagem);
+						if (prefill.volumeCalda) setVolumeCalda(prefill.volumeCalda);
+						if (prefill.observacao) setObservacao(prefill.observacao);
+						if (prefill.produto) {
+							setProduto(prefill.produto);
+							const match = pList.find(
+								(p) =>
+									p.nome.toLowerCase() === prefill.produto!.toLowerCase(),
+							);
+							setSelectedStockProduct(match || null);
+						}
+					}
 				})
 				.catch((e) => {
 					console.error(e);
@@ -70,7 +98,13 @@ export function NovaIrrigacaoDialog({
 				})
 				.finally(() => setLoadingCulturas(false));
 		}
-	}, [open]);
+	}, [open, prefill]);
+
+	const horaNum = Number(horario.slice(0, 2));
+	const horarioPicoCalor = Number.isFinite(horaNum) && horaNum >= 10 && horaNum <= 16;
+	const mostrarAlertaClima =
+		horarioPicoCalor ||
+		(climaAlerta && climaAlerta.avaliacao.status !== "ideal");
 
 	const handleSelectProduto = (val: string) => {
 		setProduto(val);
@@ -196,6 +230,37 @@ export function NovaIrrigacaoDialog({
 							observacao={observacao}
 							onObservacaoChange={setObservacao}
 						/>
+
+						{mostrarAlertaClima && (
+							<div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs space-y-1.5">
+								<div className="flex items-start gap-2">
+									<AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+									<div className="space-y-0.5">
+										<p className="font-semibold text-amber-700 dark:text-amber-300">
+											{horarioPicoCalor
+												? `Horário (${horario}) em faixa de maior calor/evaporação`
+												: `${climaAlerta?.avaliacao.titulo} (${Math.round(climaAlerta?.ventoKmh ?? 0)} km/h, ${Math.round(climaAlerta?.tempC ?? 0)}°C)`}
+										</p>
+										{climaAlerta && climaAlerta.avaliacao.status !== "ideal" && (
+											<p className="text-muted-foreground">
+												{climaAlerta.avaliacao.motivos[0]}
+											</p>
+										)}
+									</div>
+								</div>
+								{horarioPicoCalor && (
+									<Button
+										type="button"
+										size="sm"
+										variant="outline"
+										onClick={() => setHorario("06:00")}
+										className="h-7 text-xs"
+									>
+										Ajustar para 06:00 (menor vento/calor)
+									</Button>
+								)}
+							</div>
+						)}
 
 						<Button
 							onClick={handleSave}

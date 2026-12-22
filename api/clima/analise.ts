@@ -1,3 +1,9 @@
+import {
+	callGemini,
+	jsonResponse,
+	verifySupabaseUser,
+} from "../_lib/gemini";
+
 interface AnaliseClimaBody {
 	cidade?: string;
 	tempC?: number;
@@ -17,60 +23,10 @@ interface AnaliseClimaBody {
 	}>;
 }
 
-function timeoutSignal(ms: number): AbortSignal | undefined {
-	return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-		? AbortSignal.timeout(ms)
-		: undefined;
-}
-
-function jsonResponse(body: unknown, status = 200): Response {
-	return new Response(JSON.stringify(body), {
-		status,
-		headers: { "Content-Type": "application/json; charset=utf-8" },
-	});
-}
-
-async function verifySupabaseUser(authHeader: string | null): Promise<boolean> {
-	if (!authHeader?.startsWith("Bearer ")) return false;
-	const supabaseUrl = (
-		process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
-	)?.replace(/\/$/, "");
-	const supabaseAnonKey =
-		process.env.SUPABASE_ANON_KEY ||
-		process.env.VITE_SUPABASE_ANON_KEY ||
-		process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-	if (!supabaseUrl || !supabaseAnonKey) return false;
-
-	const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
-		headers: {
-			Authorization: authHeader,
-			apikey: supabaseAnonKey,
-		},
-		signal: timeoutSignal(5_000),
-	});
-
-	return res.ok;
-}
-
 export async function POST(request: Request): Promise<Response> {
 	try {
-		const isValidUser = await verifySupabaseUser(
-			request.headers.get("authorization"),
-		);
-		if (!isValidUser) {
+		if (!(await verifySupabaseUser(request.headers.get("authorization")))) {
 			return jsonResponse({ error: "Usuário não autenticado" }, 401);
-		}
-
-		const apiKey = process.env.GEMINI_API_KEY?.trim();
-		if (!apiKey) {
-			return jsonResponse(
-				{
-					error:
-						"Análise com IA indisponível: configure GEMINI_API_KEY nas variáveis de ambiente da Vercel.",
-				},
-				503,
-			);
 		}
 
 		const body = (await request.json().catch(() => null)) as AnaliseClimaBody | null;
@@ -111,46 +67,18 @@ export async function POST(request: Request): Promise<Response> {
 			.filter(Boolean)
 			.join("\n");
 
-		const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-		const response = await fetch(
-			`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-			{
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				signal: timeoutSignal(12_000),
-				body: JSON.stringify({
-					contents: [{ parts: [{ text: prompt }] }],
-					generationConfig: {
-						temperature: 0.3,
-						maxOutputTokens: 260,
-					},
-				}),
-			},
-		);
+		const result = await callGemini({
+			prompt,
+			temperature: 0.3,
+			maxOutputTokens: 260,
+			timeoutMs: 12_000,
+		});
 
-		const data = (await response.json().catch(() => null)) as {
-			candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-			error?: { message?: string };
-		} | null;
-
-		if (!response.ok) {
-			console.error("[api/clima/analise] Gemini API error:", data?.error?.message);
-			return jsonResponse(
-				{ error: data?.error?.message || "Erro ao consultar Gemini API" },
-				502,
-			);
+		if (!result.ok) {
+			return jsonResponse({ error: result.error }, result.status);
 		}
 
-		const texto = data?.candidates?.[0]?.content?.parts
-			?.map((p) => p.text ?? "")
-			.join("")
-			.trim();
-
-		if (!texto) {
-			return jsonResponse({ error: "Resposta vazia da IA" }, 502);
-		}
-
-		return jsonResponse({ recomendacao: texto, modelo: model }, 200);
+		return jsonResponse({ recomendacao: result.text, modelo: result.model }, 200);
 	} catch (err: unknown) {
 		console.error("[api/clima/analise] Unexpected error:", err);
 		const isTimeout = (err as Error)?.name === "TimeoutError";
