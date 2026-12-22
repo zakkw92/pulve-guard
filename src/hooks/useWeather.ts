@@ -1,5 +1,5 @@
 import { ForecastItem } from "@/types/forecast-item.types";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 const API_KEY = import.meta.env.VITE_FORECAST_API_KEY;
 
@@ -8,7 +8,7 @@ export interface Coords {
 	lon: number;
 }
 
-interface ClimaAtual {
+export interface ClimaAtual {
 	name: string;
 	main: {
 		temp: number;
@@ -29,6 +29,10 @@ interface ClimaAtual {
 		deg?: number;
 		gust?: number;
 	};
+	rain?: {
+		"1h"?: number;
+		"3h"?: number;
+	};
 }
 
 export function useWeather(cidadePadrao: string = "Passo Fundo") {
@@ -39,91 +43,85 @@ export function useWeather(cidadePadrao: string = "Passo Fundo") {
 	const [loading, setLoading] = useState<boolean>(true);
 	const [carregandoGps, setCarregandoGps] = useState<boolean>(false);
 	const [error, setError] = useState<string>("");
+	const requestIdRef = useRef(0);
+	const abortRef = useRef<AbortController | null>(null);
 
 	const fetchClimaPorQuery = useCallback(async (query: string) => {
+		if (!API_KEY) {
+			setError("Chave da API meteorológica não configurada");
+			setLoading(false);
+			return;
+		}
+
+		abortRef.current?.abort();
+		const controller = new AbortController();
+		abortRef.current = controller;
+		const reqId = ++requestIdRef.current;
+
 		setLoading(true);
 		setError("");
 		try {
-			console.log(`[Weather API] Buscando clima: ${query}`);
-			const resAtual = await fetch(
-				`https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=metric&lang=pt_br`,
-			);
+			const [resAtual, resPrevisao] = await Promise.all([
+				fetch(
+					`https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=metric&lang=pt_br`,
+					{ signal: controller.signal },
+				),
+				fetch(
+					`https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${API_KEY}&units=metric&lang=pt_br`,
+					{ signal: controller.signal },
+				),
+			]);
+
 			const dataAtual = await resAtual.json();
+			if (reqId !== requestIdRef.current) return;
 
 			if (!resAtual.ok) {
-				const errorMsg =
-					dataAtual.message || "Localização não encontrada";
-				console.error("[Weather API] Erro na resposta:", errorMsg);
-				throw new Error(errorMsg);
+				throw new Error(dataAtual.message || "Localização não encontrada");
 			}
 
-			console.log(
-				`[Weather API] Clima carregado: ${dataAtual.name}`,
-				dataAtual.main,
-			);
 			setClimaAtual(dataAtual);
 
-			const resPrevisao = await fetch(
-				`https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${API_KEY}&units=metric&lang=pt_br`,
-			);
-			const dataPrevisao = await resPrevisao.json();
-
 			if (resPrevisao.ok) {
-				const dadosDiarios = dataPrevisao.list.filter(
-					(_: unknown, index: number) => index % 8 === 0,
-				);
-				console.log(
-					`[Weather API] Previsão carregada: ${dadosDiarios.length} dias`,
-				);
+				const dataPrevisao = await resPrevisao.json();
+				if (reqId !== requestIdRef.current) return;
+				const dadosDiarios = Array.isArray(dataPrevisao.list)
+					? dataPrevisao.list.filter((_: unknown, index: number) => index % 8 === 0)
+					: [];
 				setPrevisao(dadosDiarios);
-			} else {
-				console.warn("[Weather API] Erro ao buscar previsão");
 			}
 		} catch (err: unknown) {
-			const errorMessage =
-				(err as Error).message ||
-				"Erro ao buscar dados do clima";
-			console.error("[Weather API] Erro geral:", errorMessage);
-			setError(errorMessage);
+			if ((err as Error)?.name === "AbortError" || reqId !== requestIdRef.current) return;
+			setError((err as Error).message || "Erro ao buscar dados do clima");
 		} finally {
-			setLoading(false);
+			if (reqId === requestIdRef.current) {
+				setLoading(false);
+			}
 		}
 	}, []);
 
 	const obterLocalizacaoGPS = useCallback(() => {
 		if (!navigator.geolocation) {
-			console.warn(
-				"[GPS] Geolocalização não disponível no navegador",
-			);
 			setIsGps(false);
 			setCarregandoGps(false);
 			fetchClimaPorQuery(`q=${encodeURIComponent(cidadePadrao)},BR`);
 			return;
 		}
 
-		console.log("[GPS] Iniciando solicitação de localização...");
+		const gpsRequestId = ++requestIdRef.current;
 		setCarregandoGps(true);
-		
+
 		navigator.geolocation.getCurrentPosition(
 			(position) => {
-				const lat = position.coords.latitude;
-				const lon = position.coords.longitude;
-				console.log(`[GPS] Localização obtida: ${lat}, ${lon}`);
+				if (gpsRequestId !== requestIdRef.current) return;
+				const { latitude: lat, longitude: lon } = position.coords;
 				setIsGps(true);
 				setCarregandoGps(false);
 				fetchClimaPorQuery(`lat=${lat}&lon=${lon}`);
 			},
-			(err) => {
-				console.error(
-					"[GPS] Erro ao obter localização:",
-					err.code,
-					err.message,
-				);
+			() => {
+				if (gpsRequestId !== requestIdRef.current) return;
 				setIsGps(false);
 				setCarregandoGps(false);
-				console.log(
-					`[GPS] Usando cidade padrão: ${cidadePadrao}`,
-				);
 				fetchClimaPorQuery(`q=${encodeURIComponent(cidadePadrao)},BR`);
 			},
 			{ timeout: 20000, maximumAge: 300000, enableHighAccuracy: false },
@@ -132,14 +130,19 @@ export function useWeather(cidadePadrao: string = "Passo Fundo") {
 
 	useEffect(() => {
 		obterLocalizacaoGPS();
+		return () => abortRef.current?.abort();
 	}, [obterLocalizacaoGPS]);
 
-	const alterarCidade = (novaCidade: string) => {
-		if (!novaCidade.trim()) return;
-		setCidade(novaCidade);
-		setIsGps(false);
-		fetchClimaPorQuery(`q=${encodeURIComponent(novaCidade)},BR`);
-	};
+	const alterarCidade = useCallback(
+		(novaCidade: string) => {
+			if (!novaCidade.trim()) return;
+			setCidade(novaCidade);
+			setIsGps(false);
+			setCarregandoGps(false);
+			fetchClimaPorQuery(`q=${encodeURIComponent(novaCidade)},BR`);
+		},
+		[fetchClimaPorQuery],
+	);
 
 	return {
 		climaAtual,

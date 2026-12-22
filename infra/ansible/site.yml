@@ -1,0 +1,8 @@
+---
+# =============================================================================
+# PLAYBOOK MESTRE — PULVE GUARD (OCI ALWAYS FREE)
+# Uso: ansible-playbook -i inventory.ini site.yml
+# =============================================================================
+
+- import_playbook: db.yml
+- import_playbook: app.yml

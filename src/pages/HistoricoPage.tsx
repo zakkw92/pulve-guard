@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SprayCan, Check, Trash2, ListX } from "lucide-react";
@@ -28,7 +28,11 @@ export default function HistoricoPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const getCultura = (id: string) => culturas.find(c => c.id === id);
+  const culturasMap = useMemo(
+    () => new Map(culturas.map((c) => [c.id, c])),
+    [culturas],
+  );
+  const getCultura = (id: string) => culturasMap.get(id);
 
   const handleToggle = async (p: Pulverizacao) => {
     try { await togglePulverizacao(p.id, p.concluida); load(); }

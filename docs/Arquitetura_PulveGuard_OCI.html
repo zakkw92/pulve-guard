@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulve Guard — Arquitetura Visual Interativa (OCI + Terraform + Ansible)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #090d16 !important; color: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen p-4 md:p-8">
+  <div class="max-w-6xl mx-auto space-y-8">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          Proposta de Arquitetura & Infraestrutura (IaC)
+        </span>
+        <h1 class="text-2xl md:text-3xl font-extrabold mt-2 text-white">
+          🌿 Pulve Guard — Arquitetura Soberana na OCI (R$ 0/mês)
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Migração de Vercel + Supabase para Oracle Cloud Always Free • Terraform + HCP • Ansible • PostgreSQL 16 Puro • JWT Próprio
+        </p>
+      </div>
+      <button onclick="window.print()" class="no-print px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg transition flex items-center gap-2">
+        🖨️ Salvar como PDF / Imprimir
+      </button>
+    </header>
+
+    <!-- INTERACTIVE EXPLORER WIDGET -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h2 class="text-lg font-bold text-white">Painel Interativo de Inspecão da Arquitetura</h2>
+          </div>
+          <p class="text-xs text-slate-400">Clique nas abas ou nos blocos das VMs abaixo para inspecionar portas, firewall, tabelas e recursos</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+          <button onclick="setTab('cloud')" id="tab-cloud" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">1. Nuvem & Rede (OCI)</button>
+          <button onclick="setTab('db')" id="tab-db" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">2. Schema PostgreSQL</button>
+          <button onclick="setTab('iac')" id="tab-iac" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">3. IaC (Terraform + Ansible)</button>
+          <button onclick="setTab('cost')" id="tab-cost" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">4. Cotas Always Free</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: CLOUD & NETWORK -->
+      <div id="view-cloud" class="space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+          <!-- Client + Edge -->
+          <div onclick="showInfo('client')" class="cursor-pointer md:col-span-3 border border-slate-800 hover:border-emerald-500 rounded-xl p-4 bg-slate-950 flex flex-col justify-between transition">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Camada Externa</span>
+              <h3 class="text-base font-bold mt-1 text-white">Produtor / Operador</h3>
+              <p class="text-xs text-slate-400 mt-1">Navegador Web / Mobile no Campo</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 space-y-1.5 text-xs">
+              <div class="flex justify-between"><span class="text-slate-400">Protocolo:</span><strong class="text-emerald-400">HTTPS (443)</strong></div>
+              <div class="flex justify-between"><span class="text-slate-400">Autenticação:</span><strong>Bearer JWT</strong></div>
+              <div class="flex justify-between"><span class="text-slate-400">Entrada OCI:</span><strong>Internet Gateway</strong></div>
+            </div>
+          </div>
+
+          <!-- VCN Container -->
+          <div class="md:col-span-9 border-2 border-dashed border-emerald-500/40 rounded-xl p-4 bg-slate-950 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-400">OCI VCN (10.0.0.0/16) — Região sa-saopaulo-1 (Vinhedo)</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Shape: VM.Standard.A1.Flex (ARM64)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- VM 1: App -->
+              <div onclick="showInfo('vm_app')" class="cursor-pointer border border-slate-800 hover:border-emerald-500 rounded-xl p-3.5 bg-slate-900 transition space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald-400">Subnet Pública (10.0.1.0/24)</span>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-200">2 OCPU • 12 GB RAM</span>
+                </div>
+                <h4 class="text-sm font-bold text-white">🖥️ VM 1: pulve-app-server</h4>
+                <div class="space-y-1.5 text-xs text-slate-400">
+                  <div class="p-2 rounded-lg bg-slate-950 border border-slate-800">
+                    <strong class="text-slate-100">Nginx Reverse Proxy (80/443)</strong>: SSL Let's Encrypt + Build estático React/Vite
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-950 border border-slate-800">
+                    <strong class="text-slate-100">API Node.js (127.0.0.1:3000)</strong>: Express + JWT Auth + Cálculo Calda + Proxy Clima
+                  </div>
+                </div>
+              </div>
+
+              <!-- VM 2: DB -->
+              <div onclick="showInfo('vm_db')" class="cursor-pointer border border-slate-800 hover:border-amber-500 rounded-xl p-3.5 bg-slate-900 transition space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-400">Subnet Dados (10.0.2.0/24)</span>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-200">2 OCPU • 12 GB RAM</span>
+                </div>
+                <h4 class="text-sm font-bold text-white">🗄️ VM 2: pulve-db-server</h4>
+                <div class="space-y-1.5 text-xs text-slate-400">
+                  <div class="p-2 rounded-lg bg-slate-950 border border-slate-800">
+                    <strong class="text-slate-100">PostgreSQL 16 (Porta 5432)</strong>: Isolado via Security List (só aceita 10.0.1.0/24)
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-950 border border-slate-800">
+                    <strong class="text-slate-100">Backup Cron + OCI Object Storage</strong>: pg_dump diário criptografado (20 GB Free)
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="info-box" class="text-xs p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-slate-300">
+          <span>💡 <strong>Inspeção:</strong> Clique em qualquer bloco acima para ver as regras de firewall (Security Lists) e detalhes de implementação.</span>
+          <span class="text-emerald-400 font-semibold shrink-0">Zero Lock-in</span>
+        </div>
+      </div>
+
+      <!-- TAB 2: DB SCHEMA -->
+      <div id="view-db" class="hidden space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="border border-emerald-500/50 rounded-xl p-3.5 bg-slate-950">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-xs text-emerald-400">1. public.users (NOVA)</strong>
+              <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">PK: id (UUID)</span>
+            </div>
+            <p class="text-xs text-slate-400">Substitui o <code>auth.users</code> do Supabase. Guarda <code>email UNIQUE</code>, <code>nome</code>, <code>password_hash</code> (bcrypt) e <code>created_at</code>.</p>
+          </div>
+
+          <div class="border border-emerald-500/50 rounded-xl p-3.5 bg-slate-950">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-xs text-emerald-400">2. public.produtos (NOVA SQL)</strong>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">FK: user_id</span>
+            </div>
+            <p class="text-xs text-slate-400">Saldos de estoque: <code>nome</code>, <code>categoria</code>, <code>quantidade_atual</code>, <code>unidade</code> (L/mL/kg/g), <code>estoque_minimo</code>.</p>
+          </div>
+
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-xs text-white">3. public.culturas</strong>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">FK: user_id</span>
+            </div>
+            <p class="text-xs text-slate-400">Culturas cadastradas (Soja, Milho, Trigo): <code>nome</code>, <code>cor</code> hexadecimal (#1B5E20).</p>
+          </div>
+
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-xs text-white">4. public.areas</strong>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">FK: user_id</span>
+            </div>
+            <p class="text-xs text-slate-400">Talhões e áreas agrícolas: <code>nome</code>, <code>tamanho_ha NUMERIC</code> (novo campo p/ cálculo automático de estoque).</p>
+          </div>
+
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-xs text-white">5. public.area_culturas</strong>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">UNIQUE(area,cultura,ano)</span>
+            </div>
+            <p class="text-xs text-slate-400">Relacionamento N:N por safra/ano entre Talhão (<code>area_id</code>) e Cultura (<code>cultura_id</code>).</p>
+          </div>
+
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <div class="flex justify-between items-center mb-1.5">
+              <strong class="text-xs text-white">6. public.pulverizacoes</strong>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">FK: user_id, cultura_id</span>
+            </div>
+            <p class="text-xs text-slate-400">Agendamentos + Clima: <code>data</code>, <code>horario</code>, <code>produto_id</code>, <code>dosagem</code>, <code>quantidade_deduzida</code>, <code>volume_calda</code>, <code>concluida</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: IAC PIPELINE -->
+      <div id="view-iac" class="hidden space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <span class="text-xs font-bold text-emerald-400">ETAPA 1 • Git & CI/CD</span>
+            <h4 class="text-sm font-bold mt-1 text-white">GitHub / Azure DevOps</h4>
+            <p class="text-xs text-slate-400 mt-1">Push na branch <code>main</code> roda testes (Vitest), lint e aciona a esteira de infraestrutura e deploy.</p>
+          </div>
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <span class="text-xs font-bold text-emerald-400">ETAPA 2 • Estado Remoto</span>
+            <h4 class="text-sm font-bold mt-1 text-white">HCP Terraform (Cloud)</h4>
+            <p class="text-xs text-slate-400 mt-1">Guarda o <code>terraform.tfstate</code> criptografado com <em>state locking</em> e injeta as chaves privadas da OCI.</p>
+          </div>
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <span class="text-xs font-bold text-emerald-400">ETAPA 3 • Provisionamento</span>
+            <h4 class="text-sm font-bold mt-1 text-white">Terraform (OCI Provider)</h4>
+            <p class="text-xs text-slate-400 mt-1">Cria VCN, Subnets, Firewall, Budget Alert (R$ 1) e as 2 VMs ARM, gerando o <code>inventory.ini</code>.</p>
+          </div>
+          <div class="border border-slate-800 rounded-xl p-3.5 bg-slate-950">
+            <span class="text-xs font-bold text-emerald-400">ETAPA 4 • Configuração</span>
+            <h4 class="text-sm font-bold mt-1 text-white">Ansible Playbooks</h4>
+            <p class="text-xs text-slate-400 mt-1">Conecta via SSH, aplica UFW/Hardening, sobe Postgres + Schema na VM 2 e Docker + Nginx + SSL na VM 1.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: COST & FREE TIER -->
+      <div id="view-cost" class="hidden space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950">
+            <span class="text-slate-400">Processamento ARM A1</span>
+            <p class="text-base font-bold text-emerald-400 mt-1">4 / 4 OCPUs (100%)</p>
+            <span class="text-xs text-slate-400">2 OCPU App + 2 OCPU DB</span>
+          </div>
+          <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950">
+            <span class="text-slate-400">Memória RAM Total</span>
+            <p class="text-base font-bold text-emerald-400 mt-1">24 / 24 GB (100%)</p>
+            <span class="text-xs text-slate-400">12 GB App + 12 GB DB</span>
+          </div>
+          <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950">
+            <span class="text-slate-400">Disco Block Volume</span>
+            <p class="text-base font-bold text-emerald-400 mt-1">150 / 200 GB</p>
+            <span class="text-xs text-slate-400">50 GB App + 100 GB DB</span>
+          </div>
+          <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950">
+            <span class="text-slate-400">Custo Mensal Estimado</span>
+            <p class="text-base font-bold text-emerald-400 mt-1">R$ 0,00 / mês</p>
+            <span class="text-xs text-slate-400">Tráfego: 10 TB/mês inclusos</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL MERMAID DIAGRAMS -->
+    <section class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+      <h2 class="text-xl font-bold text-emerald-400">1. Diagrama de Topologia de Rede e VMs na OCI</h2>
+      <div class="overflow-x-auto bg-slate-950 p-4 rounded-xl border border-slate-800">
+        <pre class="mermaid">
+flowchart TB
+    User["📱 Produtor / Operador (Browser / Mobile)"] -->|"HTTPS (443)"| IGW["🚪 OCI Internet Gateway"]
+
+    subgraph VCN["🌐 OCI VCN 10.0.0.0/16 (Região sa-saopaulo-1)"]
+        subgraph PubSubnet["🟢 Subnet Pública App (10.0.1.0/24)"]
+            SecApp["🛡️ Security List App (Portas 80/443)"]
+            subgraph VM1["🖥️ VM 1: pulve-app-server (2 OCPU / 12 GB RAM)"]
+                Nginx["⚡ Nginx Reverse Proxy + SSL + Build React"]
+                NodeAPI["🚀 Container agro-pulveriza-api (127.0.0.1:3000)"]
+            end
+        end
+
+        subgraph PrivSubnet["🔒 Subnet Isolada Dados (10.0.2.0/24)"]
+            SecDB["🛡️ Security List DB (Porta 5432 só de 10.0.1.0/24)"]
+            subgraph VM2["🗄️ VM 2: pulve-db-server (2 OCPU / 12 GB RAM)"]
+                Postgres["🐘 PostgreSQL 16 (Porta 5432)"]
+                BackupCron["⏰ Cronjob pg_dump diário"]
+            end
+        end
+    end
+
+    IGW --> SecApp --> Nginx --> NodeAPI
+    NodeAPI -->|"TCP 5432 Interno"| SecDB --> Postgres
+    Postgres --> BackupCron -->|"Upload Criptografado"| Obj["📦 OCI Object Storage (20 GB Free)"]
+        </pre>
+      </div>
+    </section>
+
+    <section class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+      <h2 class="text-xl font-bold text-emerald-400">2. Diagrama Entidade-Relacionamento (PostgreSQL Puro)</h2>
+      <div class="overflow-x-auto bg-slate-950 p-4 rounded-xl border border-slate-800">
+        <pre class="mermaid">
+erDiagram
+    USERS ||--o{ CULTURAS : "possui"
+    USERS ||--o{ AREAS : "possui"
+    USERS ||--o{ PRODUTOS : "controla_estoque"
+    USERS ||--o{ PULVERIZACOES : "agenda"
+    AREAS ||--o{ AREA_CULTURAS : "vincula_safra"
+    CULTURAS ||--o{ AREA_CULTURAS : "plantada_em"
+    CULTURAS ||--o{ PULVERIZACOES : "recebe"
+    AREAS ||--o{ PULVERIZACOES : "aplicada_em"
+    PRODUTOS ||--o{ PULVERIZACOES : "consome_insumo"
+
+    USERS {
+        uuid id PK
+        text email UK
+        text nome
+        text password_hash
+        timestamptz created_at
+    }
+    PRODUTOS {
+        uuid id PK
+        uuid user_id FK
+        text nome
+        text categoria
+        numeric quantidade_atual
+        text unidade
+        numeric estoque_minimo
+    }
+    CULTURAS {
+        uuid id PK
+        uuid user_id FK
+        text nome
+        text cor
+    }
+    AREAS {
+        uuid id PK
+        uuid user_id FK
+        text nome
+        numeric tamanho_ha
+    }
+    AREA_CULTURAS {
+        uuid id PK
+        uuid user_id FK
+        uuid area_id FK
+        uuid cultura_id FK
+        int ano
+    }
+    PULVERIZACOES {
+        uuid id PK
+        uuid user_id FK
+        uuid cultura_id FK
+        uuid area_id FK
+        uuid produto_id FK
+        date data
+        time horario
+        text produto
+        text dosagem
+        numeric quantidade_deduzida
+        text volume_calda
+        boolean concluida
+    }
+        </pre>
+      </div>
+    </section>
+
+    <section class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+      <h2 class="text-xl font-bold text-emerald-400">3. Sequência de Provisionamento (Terraform + HCP + Ansible)</h2>
+      <div class="overflow-x-auto bg-slate-950 p-4 rounded-xl border border-slate-800">
+        <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Dev as 👨‍💻 Devs
+    participant Git as 📦 GitHub / Azure DevOps
+    participant HCP as 🔐 HCP Terraform
+    participant OCI as ☁️ Oracle Cloud
+    participant Ansible as 🤖 Ansible
+    participant VM2 as 🗄️ VM 2 (Banco)
+    participant VM1 as 🖥️ VM 1 (Site + API)
+
+    Dev->>Git: git push origin main
+    Git->>HCP: Dispara terraform apply
+    HCP->>OCI: Cria VCN, Security Lists, Budget Alert e 2 VMs ARM
+    OCI-->>HCP: Retorna IPs e gera inventory.ini
+    Git->>Ansible: ansible-playbook -i inventory.ini site.yml
+    Ansible->>VM2: Configura UFW + PostgreSQL 16 + Roda init.sql + Cron Backup
+    Ansible->>VM1: Configura UFW + Docker + API Node + Nginx + SSL Let's Encrypt
+        </pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const details = {
+      client: "💡 <strong>Fluxo do Cliente:</strong> O navegador acessa o domínio HTTPS (porta 443). O Nginx entrega o bundle estático do React e encaminha chamadas <code>/api/*</code> para a API Node.js local na mesma VM. A chave da OpenWeatherMap fica protegida no servidor.",
+      vm_app: "🖥️ <strong>VM 1 (pulve-app-server):</strong> Ingress liberado nas portas <code>22</code> (seu IP/CI), <code>80</code> e <code>443</code> (0.0.0.0/0). A porta <code>3000</code> da API Node.js escuta apenas em <code>127.0.0.1</code> atrás do Nginx.",
+      vm_db: "🗄️ <strong>VM 2 (pulve-db-server):</strong> Sem tráfego web público! A Security List da OCI e o firewall UFW bloqueiam qualquer conexão externa na porta <code>5432</code>, aceitando conexões exclusivamente do CIDR da Subnet da Aplicação (<code>10.0.1.0/24</code>)."
+    };
+
+    function showInfo(key) {
+      const box = document.getElementById('info-box');
+      if (box && details[key]) {
+        box.innerHTML = '<span>' + details[key] + '</span><span class="text-emerald-400 font-semibold shrink-0">Segurança Ativa</span>';
+      }
+    }
+
+    function setTab(tab) {
+      ['cloud', 'db', 'iac', 'cost'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

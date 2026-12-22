@@ -1,0 +1,94 @@
+---
+# =============================================================================
+# PLAYBOOK DE APLICAÇÃO — VM 1 (pulve-app-server)
+# Instala Docker, Nginx, Certbot SSL e sobe o Frontend + API Node.js
+# conectados ao IP privado da VM 2 (PostgreSQL)
+# =============================================================================
+
+- name: Configurar Servidor de Aplicação (Nginx + Frontend + API Node.js)
+  hosts: app
+  become: true
+  vars:
+    app_dir: "/opt/pulve-guard"
+
+  tasks:
+    - name: Instalar pacotes essenciais, Docker, Nginx e Certbot
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+        name:
+          - ufw
+          - fail2ban
+          - git
+          - curl
+          - docker.io
+          - docker-compose-v2
+          - nginx
+          - certbot
+          - python3-certbot-nginx
+        state: present
+
+    - name: Liberar portas 22 (SSH), 80 (HTTP) e 443 (HTTPS) no UFW
+      ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "22"
+        - "80"
+        - "443"
+
+    - name: Ativar Firewall UFW na VM de Aplicação
+      ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Garantir que Docker e Nginx estão ativos no boot
+      service:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+      loop:
+        - docker
+        - nginx
+
+    - name: Adicionar usuário ubuntu ao grupo docker
+      user:
+        name: ubuntu
+        groups: docker
+        append: yes
+
+    - name: Criar diretório de produção da aplicação ({{ app_dir }})
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Copiar configuração de Reverse Proxy e SPA do Nginx
+      copy:
+        src: "../nginx/pulveguard.conf"
+        dest: "/etc/nginx/sites-available/pulveguard.conf"
+        mode: "0644"
+      notify: Recarregar Nginx
+
+    - name: Ativar virtual host do Pulve Guard no Nginx
+      file:
+        src: "/etc/nginx/sites-available/pulveguard.conf"
+        dest: "/etc/nginx/sites-enabled/pulveguard.conf"
+        state: link
+      notify: Recarregar Nginx
+
+    - name: Remover site default do Nginx
+      file:
+        path: "/etc/nginx/sites-enabled/default"
+        state: absent
+      notify: Recarregar Nginx
+
+  handlers:
+    - name: Recarregar Nginx
+      service:
+        name: nginx
+        state: reloaded

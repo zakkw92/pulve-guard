@@ -1,0 +1,126 @@
+---
+# =============================================================================
+# PLAYBOOK DE BANCO DE DADOS — VM 2 (pulve-db-server)
+# Configura Firewall UFW, PostgreSQL 16 (ARM64), Tuning 12 GB RAM,
+# aplica o database/init.sql e agenda backup diário
+# =============================================================================
+
+- name: Configurar Servidor de Banco de Dados PostgreSQL 16 (pulve-db)
+  hosts: db
+  become: true
+  vars:
+    pg_version: "16"
+    db_name: "pulveguard"
+    db_user: "pulve_admin"
+    db_password: "{{ lookup('env', 'PULVE_DB_PASSWORD') | default('PulveGuard@StrongPass2026', true) }}"
+
+  tasks:
+    - name: Atualizar cache de pacotes APT e instalar dependências base
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+        name:
+          - ufw
+          - fail2ban
+          - postgresql
+          - postgresql-contrib
+          - python3-psycopg2
+        state: present
+
+    - name: Liberar SSH (22) no UFW
+      ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+
+    - name: Liberar PostgreSQL (5432) EXCLUSIVAMENTE para a Subnet de Aplicação (10.0.1.0/24)
+      ufw:
+        rule: allow
+        from_ip: 10.0.1.0/24
+        port: "5432"
+        proto: tcp
+
+    - name: Ativar Firewall UFW
+      ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Configurar PostgreSQL para escutar na interface privada da VCN
+      lineinfile:
+        path: "/etc/postgresql/{{ pg_version }}/main/postgresql.conf"
+        regexp: "^#?listen_addresses"
+        line: "listen_addresses = 'localhost,{{ private_ip }}'"
+      notify: Reiniciar PostgreSQL
+
+    - name: Aplicar tuning de memória para VM de 12 GB RAM no postgresql.conf
+      blockinfile:
+        path: "/etc/postgresql/{{ pg_version }}/main/postgresql.conf"
+        marker: "# {mark} PULVE GUARD TUNING (12GB RAM)"
+        block: |
+          shared_buffers = 3GB
+          effective_cache_size = 9GB
+          maintenance_work_mem = 768MB
+          work_mem = 16MB
+          max_connections = 100
+      notify: Reiniciar PostgreSQL
+
+    - name: Permitir autenticação MD5/SCRAM da VM de Aplicação no pg_hba.conf
+      lineinfile:
+        path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
+        line: "host    {{ db_name }}    {{ db_user }}    10.0.1.0/24    scram-sha-256"
+        state: present
+      notify: Reiniciar PostgreSQL
+
+    - name: Garantir que o serviço PostgreSQL está ativo
+      service:
+        name: postgresql
+        state: started
+        enabled: yes
+
+    - name: Criar usuário do banco de dados ({{ db_user }})
+      become_user: postgres
+      postgresql_user:
+        name: "{{ db_user }}"
+        password: "{{ db_password }}"
+        role_attr_flags: CREATEDB,NOSUPERUSER
+
+    - name: Criar banco de dados ({{ db_name }})
+      become_user: postgres
+      postgresql_db:
+        name: "{{ db_name }}"
+        owner: "{{ db_user }}"
+        encoding: UTF-8
+
+    - name: Copiar schema SQL (database/init.sql) para a VM do banco
+      copy:
+        src: "../../database/init.sql"
+        dest: "/tmp/pulveguard_init.sql"
+        mode: "0644"
+
+    - name: Executar schema SQL inicial de forma idempotente
+      become_user: postgres
+      command: "psql -d {{ db_name }} -f /tmp/pulveguard_init.sql"
+      changed_when: false
+
+    - name: Criar diretório de backups locais
+      file:
+        path: /var/backups/pulveguard
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: "0750"
+
+    - name: Agendar backup diário automático (pg_dump comprimido às 03:00 AM)
+      cron:
+        name: "Backup diário Pulve Guard PostgreSQL"
+        user: postgres
+        hour: "3"
+        minute: "0"
+        job: "pg_dump {{ db_name }} | gzip > /var/backups/pulveguard/pulveguard_$(date +\\%F).sql.gz && find /var/backups/pulveguard/ -type f -mtime +14 -delete"
+
+  handlers:
+    - name: Reiniciar PostgreSQL
+      service:
+        name: postgresql
+        state: restarted

@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, SprayCan, Check, Trash2 } from "lucide-react";
-import { BellIcon, type BellIconHandle } from "@animateicons/react/lucide";
+import { Plus, SprayCan, Check, Trash2, Bell } from "lucide-react";
 
 import {
     getPulverizacoes,
@@ -37,16 +36,6 @@ export default function CalendarioPage() {
         getNotificationPermission(),
     );
     const [loading, setLoading] = useState(true);
-    const bellRef = useRef<BellIconHandle>(null);
-    const bellGrantedRef = useRef<BellIconHandle>(null);
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            bellRef.current?.startAnimation();
-            bellGrantedRef.current?.startAnimation();
-        }, 2000);
-        return () => clearInterval(interval);
-    }, []);
 
     const loadData = useCallback(async () => {
         try {
@@ -167,12 +156,7 @@ export default function CalendarioPage() {
                 notifPermission !== "granted" &&
                 notifPermission !== "denied" && (
                     <div className="notif-banner">
-                        <BellIcon
-                            ref={bellRef}
-                            size={20}
-                            duration={1}
-                            color="#ffffff"
-                        />
+                        <Bell className="h-5 w-5 text-white animate-pulse shrink-0" />
                         <div className="notif-banner__body">
                             <p className="notif-banner__title">
                                 Ativar notificações
@@ -193,12 +177,7 @@ export default function CalendarioPage() {
 
             {notifPermission === "granted" && (
                 <div className="notif-granted">
-                    <BellIcon
-                        ref={bellGrantedRef}
-                        size={18}
-                        duration={1}
-                        color="#ffffff"
-                    />
+                    <Bell className="h-[18px] w-[18px] text-white shrink-0" />
                     <span>Notificações ativas</span>
                 </div>
             )}

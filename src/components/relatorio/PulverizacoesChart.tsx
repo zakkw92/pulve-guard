@@ -22,7 +22,7 @@ interface Props {
 
 export function PulverizacoesChart({ data }: Props) {
 	return (
-		<Card className="rounded-2xl w-[200x]">
+		<Card className="rounded-2xl flex-1 min-w-[280px]">
 			<CardHeader className="pb-2">
 				<CardTitle className="text-base font-semibold">
 					Pulverizações por Cultura

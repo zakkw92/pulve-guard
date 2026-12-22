@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import {
 	SprayCan,
 	CheckCircle,
@@ -11,7 +11,6 @@ import {
 	type Pulverizacao,
 	type Cultura,
 } from "@/lib/db";
-import { gerarPdfRelatorio } from "@/lib/pdfGenerator";
 import {
 	startOfMonth,
 	endOfMonth,
@@ -21,7 +20,11 @@ import { useRelatorioData } from "@/hooks/useRelatorioData";
 import { RelatorioHeader } from "@/components/relatorio/RelatorioHeader";
 import { StatCard } from "@/components/relatorio/StatCard";
 import { EmptyState } from "@/components/relatorio/EmptyState";
-import { PulverizacoesChart } from "@/components/relatorio/PulverizacoesChart";
+const PulverizacoesChart = lazy(() =>
+	import("@/components/relatorio/PulverizacoesChart").then((m) => ({
+		default: m.PulverizacoesChart,
+	})),
+);
 import { RankingCulturas } from "@/components/relatorio/RankingCulturas";
 import { Card } from "@/components/ui/card";
 import "../styles/pages.css";
@@ -56,7 +59,8 @@ export default function RelatoriosPage() {
 	const { total, concluidas, pendentes, taxaConclusao, porCultura, barData } =
 		useRelatorioData(pulverizacoes, culturas, startDate, endDate);
 
-	const handleDownloadPDF = () => {
+	const handleDownloadPDF = async () => {
+		const { gerarPdfRelatorio } = await import("@/lib/pdfGenerator");
 		gerarPdfRelatorio({
 			startDate,
 			endDate,
@@ -114,7 +118,13 @@ export default function RelatoriosPage() {
 				<EmptyState />
 			) : (
 				<Card className="flex flex-wrap gap-5 bg-transparent border-none">
-					<PulverizacoesChart data={barData} />
+					<Suspense
+						fallback={
+							<div className="flex-1 min-w-[280px] h-64 rounded-2xl bg-muted/40 animate-pulse" />
+						}
+					>
+						<PulverizacoesChart data={barData} />
+					</Suspense>
 					<RankingCulturas culturas={porCultura} />
 				</Card>
 			)}

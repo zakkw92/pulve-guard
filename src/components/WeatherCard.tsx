@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useWeather } from "@/hooks/useWeather";
 import {
 	CloudRain,
@@ -9,9 +9,18 @@ import {
 	Navigation,
 	MapPin,
 	Search,
+	Sparkles,
+	CheckCircle2,
+	AlertTriangle,
+	XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ForecastItem } from "@/types/forecast-item.types";
+import {
+	avaliarJanelaPulverizacao,
+	encontrarMelhorJanela,
+} from "@/lib/janelaPulverizacao";
+import { api } from "@/services/api";
 import "@/styles/WeatherCard.css";
 
 interface WeatherCardProps {
@@ -32,6 +41,71 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 
 	const [buscaCidade, setBuscaCidade] = useState("");
 	const [mostrarBusca, setMostrarBusca] = useState(false);
+	const [produtoAnalise, setProdutoAnalise] = useState("");
+	const [iaRecomendacao, setIaRecomendacao] = useState<string | null>(null);
+	const [iaErro, setIaErro] = useState<string | null>(null);
+	const [iaLoading, setIaLoading] = useState(false);
+
+	const ventoKmh =
+		climaAtual?.wind?.speed !== undefined ? climaAtual.wind.speed * 3.6 : 0;
+
+	const avaliacaoAtual = useMemo(() => {
+		if (!climaAtual) return null;
+		return avaliarJanelaPulverizacao({
+			tempC: climaAtual.main.temp,
+			umidade: climaAtual.main.humidity,
+			ventoKmh,
+			weatherMain: climaAtual.weather?.[0]?.main,
+			chuvaMm: climaAtual.rain?.["1h"] ?? climaAtual.rain?.["3h"],
+		});
+	}, [climaAtual, ventoKmh]);
+
+	const melhorJanela = useMemo(
+		() => encontrarMelhorJanela(previsao.slice(0, 4)),
+		[previsao],
+	);
+
+	useEffect(() => {
+		setIaRecomendacao(null);
+		setIaErro(null);
+	}, [climaAtual?.name]);
+
+	const handleAnalisarComIA = async () => {
+		if (!climaAtual || !avaliacaoAtual) return;
+		setIaLoading(true);
+		setIaErro(null);
+		try {
+			const res = await api.post<{ recomendacao: string }>("/clima/analise", {
+				cidade: climaAtual.name,
+				tempC: climaAtual.main.temp,
+				umidade: climaAtual.main.humidity,
+				ventoKmh,
+				descricao: climaAtual.weather?.[0]?.description ?? "",
+				produto: produtoAnalise.trim() || undefined,
+				statusJanela: avaliacaoAtual.titulo,
+				motivos: avaliacaoAtual.motivos,
+				previsao: previsao.slice(0, 4).map((item) => ({
+					dia: new Date(item.dt * 1000).toLocaleDateString("pt-BR", {
+						weekday: "short",
+						day: "2-digit",
+					}),
+					tempC: item.main.temp,
+					umidade: item.main.humidity,
+					ventoKmh: (item.wind?.speed ?? 0) * 3.6,
+					descricao: item.weather?.[0]?.description ?? "",
+					probChuva: item.pop,
+				})),
+			});
+			setIaRecomendacao(res.recomendacao);
+		} catch (err: unknown) {
+			setIaErro(
+				(err as Error).message ||
+					"Não foi possível gerar a análise com IA no momento.",
+			);
+		} finally {
+			setIaLoading(false);
+		}
+	};
 
 	const handleSearchSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
@@ -227,7 +301,9 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 						<strong
 							className={`weather-card-detail-value ${forceWhiteText ? "dark" : "light"}`}
 						>
-							{climaAtual?.wind?.speed} m/s
+							{climaAtual?.wind?.speed !== undefined
+								? `${Math.round(climaAtual.wind.speed * 3.6)} km/h`
+								: "--"}
 						</strong>
 					</div>
 				</div>
@@ -250,6 +326,85 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 					</div>
 				</div>
 			</div>
+
+			{avaliacaoAtual && (
+				<div
+					className={`weather-card-spray-window weather-card-spray-window--${avaliacaoAtual.status} ${forceWhiteText ? "dark" : "light"}`}
+				>
+					<div className="weather-card-spray-header">
+						<div className="weather-card-spray-status">
+							{avaliacaoAtual.status === "ideal" ? (
+								<CheckCircle2 className="h-4 w-4 shrink-0" />
+							) : avaliacaoAtual.status === "atencao" ? (
+								<AlertTriangle className="h-4 w-4 shrink-0" />
+							) : (
+								<XCircle className="h-4 w-4 shrink-0" />
+							)}
+							<strong>{avaliacaoAtual.titulo}</strong>
+						</div>
+						<span className="weather-card-spray-score">
+							Índice {avaliacaoAtual.score}/100
+						</span>
+					</div>
+
+					<ul className="weather-card-spray-reasons">
+						{avaliacaoAtual.motivos.map((motivo, idx) => (
+							<li key={idx}>{motivo}</li>
+						))}
+					</ul>
+
+					{avaliacaoAtual.status !== "ideal" && melhorJanela && (
+						<p className="weather-card-spray-best">
+							Melhor janela prevista:{" "}
+							<strong>
+								{new Date(melhorJanela.item.dt * 1000).toLocaleDateString(
+									"pt-BR",
+									{ weekday: "short", day: "2-digit" },
+								)}
+							</strong>{" "}
+							({melhorJanela.avaliacao.titulo.toLowerCase()}, índice{" "}
+							{melhorJanela.avaliacao.score}/100)
+						</p>
+					)}
+
+					<div className="weather-card-ai-bar">
+						<input
+							type="text"
+							placeholder="Defensivo opcional (ex: Glifosato)"
+							value={produtoAnalise}
+							onChange={(e) => setProdutoAnalise(e.target.value)}
+							className={`weather-card-ai-input ${forceWhiteText ? "dark" : "light"}`}
+						/>
+						<Button
+							type="button"
+							size="sm"
+							onClick={handleAnalisarComIA}
+							disabled={iaLoading}
+							className="weather-card-ai-btn gap-1.5"
+						>
+							{iaLoading ? (
+								<Loader2 className="h-3.5 w-3.5 animate-spin" />
+							) : (
+								<Sparkles className="h-3.5 w-3.5" />
+							)}
+							{iaLoading ? "Analisando..." : "Analisar com IA"}
+						</Button>
+					</div>
+
+					{iaRecomendacao && (
+						<div
+							className={`weather-card-ai-result ${forceWhiteText ? "dark" : "light"}`}
+						>
+							<Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-400" />
+							<p>{iaRecomendacao}</p>
+						</div>
+					)}
+
+					{iaErro && (
+						<p className="weather-card-ai-error">{iaErro}</p>
+					)}
+				</div>
+			)}
 
 			{previsao.length > 0 && (
 				<div className="weather-card-forecast-section">
@@ -285,7 +440,7 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 										<span
 											className={`weather-card-forecast-desc ${forceWhiteText ? "dark" : "light"}`}
 										>
-											{item.weather[0].description}
+											{item.weather?.[0]?.description ?? "--"}
 										</span>
 									</div>
 								);

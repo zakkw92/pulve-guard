@@ -57,6 +57,9 @@ function sendToSW(message: object): boolean {
 // ─── Fallback com setTimeout ──────────────────────────────────────────────────
 const activeTimers = new Map<string, number>();
 
+// Browser setTimeout overflows signed 32-bit int (~24.8 days) and fires immediately
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 function scheduleViaTimeout(
 	key: string,
 	title: string,
@@ -64,7 +67,7 @@ function scheduleViaTimeout(
 	fireAt: number,
 ): void {
 	const delay = fireAt - Date.now();
-	if (delay <= 0) return;
+	if (!Number.isFinite(delay) || delay <= 0 || delay > MAX_TIMEOUT_MS) return;
 
 	if (activeTimers.has(key)) clearTimeout(activeTimers.get(key)!);
 
@@ -93,15 +96,22 @@ function cancelViaTimeout(irrigacaoId: string): void {
 }
 
 // ─── API pública ──────────────────────────────────────────────────────────────
+export function parseScheduledTimestamp(data: string, horario: string): number {
+	const hhmm = horario.trim().slice(0, 5);
+	return new Date(`${data}T${hhmm}:00`).getTime();
+}
+
 export function scheduleIrrigacaoNotification(
 	irrigacaoId: string,
 	culturaNome: string,
 	data: string, // YYYY-MM-DD
-	horario: string, // HH:mm
+	horario: string, // HH:mm or HH:mm:ss
 	produto: string,
 ): void {
-	const scheduledDate = new Date(`${data}T${horario}:00`).getTime();
+	const scheduledDate = parseScheduledTimestamp(data, horario);
+	if (!Number.isFinite(scheduledDate)) return;
 	const reminderDate = scheduledDate - 30 * 60 * 1000;
+	const horarioCurto = horario.trim().slice(0, 5);
 
 	if (
 		swReady &&
@@ -119,7 +129,7 @@ export function scheduleIrrigacaoNotification(
 	scheduleViaTimeout(
 		`${irrigacaoId}-reminder`,
 		"🔔 Pulverização em 30 minutos",
-		`${culturaNome} — ${produto || "Sem produto"} às ${horario}`,
+		`${culturaNome} — ${produto || "Sem produto"} às ${horarioCurto}`,
 		reminderDate,
 	);
 

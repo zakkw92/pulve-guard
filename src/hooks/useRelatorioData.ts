@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { parseISO, isWithinInterval } from "date-fns";
+import { parseISO, isWithinInterval, startOfDay, endOfDay } from "date-fns";
 import { type Pulverizacao, type Cultura } from "@/lib/db";
 
 export function useRelatorioData(
@@ -9,24 +9,31 @@ export function useRelatorioData(
 	endDate: Date,
 ) {
 	const filtered = useMemo(() => {
+		const start = startOfDay(startDate);
+		const end = endOfDay(endDate);
+		if (start > end) return [];
 		return pulverizacoes.filter((i) => {
 			const d = parseISO(i.data);
-			return isWithinInterval(d, { start: startDate, end: endDate });
+			return isWithinInterval(d, { start, end });
 		});
 	}, [pulverizacoes, startDate, endDate]);
 
 	const total = filtered.length;
-	const concluidas = filtered.filter((i) => i.concluida).length;
+	const concluidas = useMemo(
+		() => filtered.filter((i) => i.concluida).length,
+		[filtered],
+	);
 	const pendentes = total - concluidas;
 	const taxaConclusao = total > 0 ? Math.round((concluidas / total) * 100) : 0;
 
 	const porCultura = useMemo(() => {
+		const culturasById = new Map(culturas.map((c) => [c.id, c]));
 		const map = new Map<
 			string,
 			{ total: number; concluidas: number; nome: string; cor: string }
 		>();
 		filtered.forEach((i) => {
-			const c = culturas.find((c) => c.id === i.cultura_id);
+			const c = culturasById.get(i.cultura_id);
 			const nome = c?.nome || "Desconhecida";
 			const cor = c?.cor || "#2E7D32";
 			if (!map.has(i.cultura_id))
@@ -38,12 +45,16 @@ export function useRelatorioData(
 		return Array.from(map.values()).sort((a, b) => b.total - a.total);
 	}, [filtered, culturas]);
 
-	const barData = porCultura.map((c) => ({
-		nome: c.nome,
-		Total: c.total,
-		Concluídas: c.concluidas,
-		cor: c.cor,
-	}));
+	const barData = useMemo(
+		() =>
+			porCultura.map((c) => ({
+				nome: c.nome,
+				Total: c.total,
+				Concluídas: c.concluidas,
+				cor: c.cor,
+			})),
+		[porCultura],
+	);
 
 	return {
 		filtered,

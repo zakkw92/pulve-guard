@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { api, ApiError } from "@/services/api";
 import type { Cultura } from "@/types/cultura.types";
 import type { Pulverizacao } from "@/types/pulverizacao.types";
 import type { Area, AreaCultura } from "@/types/area.types";
@@ -12,55 +12,15 @@ import { logger } from "./logger";
 
 export type { Cultura, Pulverizacao, Area, AreaCultura, ProdutoEstoque };
 
-const LOCAL_PRODUTOS_KEY =
-	import.meta.env.VITE_LOCAL_PRODUTOS_KEY || "pulve-guard:produtos";
-
-async function getCurrentUser() {
-	const {
-		data: { user },
-		error,
-	} = await supabase.auth.getUser();
-	if (error || !user) {
-		const errorMsg = "Usuário não autenticado";
-		logger.error(errorMsg, error);
-		throw new Error(errorMsg);
-	}
-	return user;
-}
+// ==================== PRODUTOS & ESTOQUE ====================
 
 export async function getProdutos(): Promise<ProdutoEstoque[]> {
 	try {
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("produtos" as never)
-			.select("*")
-			.eq("user_id", user.id)
-			.order("nome", { ascending: true });
-
-		if (error) {
-			logger.warn("Erro ao buscar produtos do Supabase", {
-				error: error.message,
-			});
-			throw error;
-		}
-
-		if (data && data.length > 0) {
-			return data as unknown as ProdutoEstoque[];
-		}
-
-		return [];
+		const data = await api.get<ProdutoEstoque[]>("/produtos");
+		return data ?? [];
 	} catch (error) {
-		if (
-			error instanceof Error &&
-			error.message === "Usuário não autenticado"
-		) {
-			throw error;
-		}
-
-		logger.error("Erro crítico ao obter produtos", error);
-		const stored = localStorage.getItem(LOCAL_PRODUTOS_KEY);
-		return stored ? JSON.parse(stored) : [];
+		logger.error("Erro ao obter produtos via API", error);
+		throw error;
 	}
 }
 
@@ -80,60 +40,20 @@ export async function addProdutoEstoque(
 			estoque_minimo,
 		);
 
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("produtos" as never)
-			.insert({
-				nome: nome.trim(),
-				categoria,
-				quantidade_atual,
-				unidade,
-				estoque_minimo,
-				user_id: user.id,
-			} as never)
-			.select()
-			.single();
-
-		if (error) {
-			throw error;
-		}
-
-		if (!data) {
-			throw new Error("Nenhum dado retornado ao criar produto");
-		}
-
-		logger.info("Produto criado com sucesso", {
-			produto_id: (data as unknown as ProdutoEstoque).id,
-		});
-		return data as unknown as ProdutoEstoque;
-	} catch (error) {
-		if (error instanceof ValidationError) {
-			throw error;
-		}
-
-		logger.error("Erro ao adicionar produto ao estoque", error);
-
-		const produtos = await getProdutos();
-		const novo: ProdutoEstoque = {
-			id: `p_${Date.now()}`,
+		const data = await api.post<ProdutoEstoque>("/produtos", {
 			nome: nome.trim(),
 			categoria,
 			quantidade_atual,
 			unidade,
 			estoque_minimo,
-			user_id: (await getCurrentUser()).id,
-			created_at: new Date().toISOString(),
-			updated_at: new Date().toISOString(),
-		};
-
-		produtos.push(novo);
-		localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(produtos));
-		logger.warn("Produto salvo apenas em localStorage (fallback)", {
-			produto_id: novo.id,
 		});
 
-		return novo;
+		logger.info("Produto criado com sucesso na API", { produto_id: data.id });
+		return data;
+	} catch (error) {
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao adicionar produto via API", error);
+		throw error;
 	}
 }
 
@@ -147,17 +67,11 @@ export async function updateProdutoEstoque(
 		}
 
 		if (updates.quantidade_atual !== undefined) {
-			validations.validateQuantidade(
-				updates.quantidade_atual,
-				"Nova quantidade",
-			);
+			validations.validateQuantidade(updates.quantidade_atual, "Nova quantidade");
 		}
 
 		if (updates.estoque_minimo !== undefined) {
-			validations.validateQuantidade(
-				updates.estoque_minimo,
-				"Novo estoque mínimo",
-			);
+			validations.validateQuantidade(updates.estoque_minimo, "Novo estoque mínimo");
 		}
 
 		if (updates.nome !== undefined) {
@@ -172,62 +86,12 @@ export async function updateProdutoEstoque(
 			validations.validateUnidade(updates.unidade);
 		}
 
-		const { data, error } = await supabase
-			.from("produtos" as never)
-			.update({
-				...updates,
-				updated_at: new Date().toISOString(),
-			} as never)
-			.eq("id", id)
-			.select()
-			.single();
-
-		if (error) {
-			throw error;
-		}
-
-		if (!data) {
-			throw new Error("Nenhum dado retornado ao atualizar produto");
-		}
-
-		if (
-			updates.quantidade_atual !== undefined &&
-			updates.quantidade_atual <
-				((data as unknown as ProdutoEstoque).estoque_minimo || 0)
-		) {
-			logger.warn("Estoque abaixo do mínimo após atualização", {
-				produto_id: id,
-				quantidade_atual: updates.quantidade_atual,
-				estoque_minimo: (data as unknown as ProdutoEstoque)
-					.estoque_minimo,
-			});
-		}
-
-		logger.info("Produto atualizado com sucesso", { produto_id: id });
-		return data as unknown as ProdutoEstoque;
+		const data = await api.put<ProdutoEstoque>(`/produtos/${id}`, updates);
+		logger.info("Produto atualizado com sucesso na API", { produto_id: id });
+		return data;
 	} catch (error) {
-		if (error instanceof ValidationError) {
-			throw error;
-		}
-
-		logger.error("Erro ao atualizar produto", error, { produto_id: id });
-
-		const produtos = await getProdutos();
-		const index = produtos.findIndex((p) => p.id === id);
-
-		if (index !== -1) {
-			const produtoAtualizado = { ...produtos[index], ...updates };
-			produtos[index] = produtoAtualizado;
-			localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(produtos));
-			logger.warn(
-				"Produto atualizado apenas em localStorage (fallback)",
-				{
-					produto_id: id,
-				},
-			);
-			return produtoAtualizado;
-		}
-
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao atualizar produto via API", error, { produto_id: id });
 		throw error;
 	}
 }
@@ -238,29 +102,12 @@ export async function deleteProdutoEstoque(id: string): Promise<void> {
 			throw new ValidationError("ID do produto inválido");
 		}
 
-		const { error } = await supabase
-			.from("produtos" as never)
-			.delete()
-			.eq("id", id);
-
-		if (error) {
-			throw error;
-		}
-
-		logger.info("Produto deletado com sucesso", { produto_id: id });
+		await api.delete(`/produtos/${id}`);
+		logger.info("Produto deletado com sucesso na API", { produto_id: id });
 	} catch (error) {
-		if (error instanceof ValidationError) {
-			throw error;
-		}
-
-		logger.error("Erro ao deletar produto", error, { produto_id: id });
-
-		const produtos = await getProdutos();
-		const filtrados = produtos.filter((p) => p.id !== id);
-		localStorage.setItem(LOCAL_PRODUTOS_KEY, JSON.stringify(filtrados));
-		logger.warn("Produto deletado apenas em localStorage (fallback)", {
-			produto_id: id,
-		});
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao deletar produto via API", error, { produto_id: id });
+		throw error;
 	}
 }
 
@@ -269,10 +116,7 @@ export async function deduzirEstoqueProduto(
 	quantidadeDeduzir: number,
 ): Promise<void> {
 	try {
-		validations.validateQuantidade(
-			quantidadeDeduzir,
-			"Quantidade a deduzir",
-		);
+		validations.validateQuantidade(quantidadeDeduzir, "Quantidade a deduzir");
 
 		if (quantidadeDeduzir <= 0) {
 			logger.warn("Tentativa de deduzir quantidade zero ou negativa", {
@@ -281,34 +125,18 @@ export async function deduzirEstoqueProduto(
 			return;
 		}
 
-		const produtos = await getProdutos();
-		const item = produtos.find(
-			(p) =>
-				p.id === produtoIdOuNome ||
-				p.nome.toLowerCase() === produtoIdOuNome.toLowerCase(),
-		);
+		await api.post("/produtos/deduzir", {
+			produtoIdOuNome,
+			quantidadeDeduzir,
+		});
 
-		if (!item) {
-			throw new Error(`Produto não encontrado: ${produtoIdOuNome}`);
-		}
-
-		const novaQtd = Math.max(0, item.quantidade_atual - quantidadeDeduzir);
-
-		if (novaQtd < item.estoque_minimo) {
-			logger.warn("Estoque abaixo do mínimo após dedução", {
-				produto_id: item.id,
-				quantidade_atual: novaQtd,
-				estoque_minimo: item.estoque_minimo,
-			});
-		}
-
-		await updateProdutoEstoque(item.id, { quantidade_atual: novaQtd });
+		logger.info("Dedução de estoque realizada com sucesso na API", {
+			produto: produtoIdOuNome,
+			quantidade: quantidadeDeduzir,
+		});
 	} catch (error) {
-		if (error instanceof ValidationError) {
-			throw error;
-		}
-
-		logger.error("Erro ao deduzir estoque do produto", error, {
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao deduzir estoque via API", error, {
 			produto: produtoIdOuNome,
 			quantidade: quantidadeDeduzir,
 		});
@@ -316,78 +144,14 @@ export async function deduzirEstoqueProduto(
 	}
 }
 
-export async function getPulverizacoes(): Promise<Pulverizacao[]> {
-	try {
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("pulverizacoes")
-			.select("*")
-			.eq("user_id", user.id)
-			.order("data", { ascending: true });
-
-		if (error) throw error;
-		return data ?? [];
-	} catch (error) {
-		logger.error("Erro ao obter pulverizações", error);
-		throw error;
-	}
-}
+// ==================== CULTURAS ====================
 
 export async function getCulturas(): Promise<Cultura[]> {
 	try {
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("culturas")
-			.select("*")
-			.eq("user_id", user.id)
-			.order("nome", { ascending: true });
-
-		if (error) throw error;
+		const data = await api.get<Cultura[]>("/culturas");
 		return data ?? [];
 	} catch (error) {
-		logger.error("Erro ao obter culturas", error);
-		throw error;
-	}
-}
-
-export async function togglePulverizacao(
-	id: string,
-	concluida: boolean,
-): Promise<void> {
-	try {
-		if (!id || typeof id !== "string") {
-			throw new ValidationError("ID da pulverização inválido");
-		}
-
-		const { error } = await supabase
-			.from("pulverizacoes")
-			.update({ concluida: !concluida })
-			.eq("id", id);
-
-		if (error) throw error;
-		logger.info("Pulverização togglada", { id, novo_status: !concluida });
-	} catch (error) {
-		logger.error("Erro ao alternar status da pulverização", error, { id });
-		throw error;
-	}
-}
-
-export async function deletePulverizacao(id: string): Promise<void> {
-	try {
-		if (!id || typeof id !== "string") {
-			throw new ValidationError("ID da pulverização inválido");
-		}
-
-		const { error } = await supabase
-			.from("pulverizacoes")
-			.delete()
-			.eq("id", id);
-		if (error) throw error;
-		logger.info("Pulverização deletada", { id });
-	} catch (error) {
-		logger.error("Erro ao deletar pulverização", error, { id });
+		logger.error("Erro ao obter culturas via API", error);
 		throw error;
 	}
 }
@@ -395,33 +159,23 @@ export async function deletePulverizacao(id: string): Promise<void> {
 export async function addCultura(nome: string, cor: string): Promise<Cultura> {
 	try {
 		if (!nome || nome.trim().length < 2) {
-			throw new ValidationError(
-				"Nome da cultura deve ter pelo menos 2 caracteres",
-			);
+			throw new ValidationError("Nome da cultura deve ter pelo menos 2 caracteres");
 		}
 
 		if (!cor || !/^#[0-9A-F]{6}$/i.test(cor)) {
-			throw new ValidationError(
-				"Cor deve ser um valor hexadecimal válido (ex: #1B5E20)",
-			);
+			throw new ValidationError("Cor deve ser um valor hexadecimal válido (ex: #1B5E20)");
 		}
 
-		const user = await getCurrentUser();
+		const data = await api.post<Cultura>("/culturas", {
+			nome: nome.trim(),
+			cor,
+		});
 
-		const { data, error } = await supabase
-			.from("culturas")
-			.insert({ nome: nome.trim(), cor, user_id: user.id })
-			.select()
-			.single();
-
-		if (error) throw error;
-		if (!data) throw new Error("Nenhum dado retornado ao criar cultura");
-
-		logger.info("Cultura criada com sucesso", { cultura_id: data.id });
-		return data as Cultura;
+		logger.info("Cultura criada com sucesso na API", { cultura_id: data.id });
+		return data;
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
-		logger.error("Erro ao adicionar cultura", error, { nome });
+		logger.error("Erro ao adicionar cultura via API", error, { nome });
 		throw error;
 	}
 }
@@ -432,11 +186,23 @@ export async function deleteCultura(id: string): Promise<void> {
 			throw new ValidationError("ID da cultura inválido");
 		}
 
-		const { error } = await supabase.from("culturas").delete().eq("id", id);
-		if (error) throw error;
-		logger.info("Cultura deletada com sucesso", { id });
+		await api.delete(`/culturas/${id}`);
+		logger.info("Cultura deletada com sucesso na API", { id });
 	} catch (error) {
-		logger.error("Erro ao deletar cultura", error, { id });
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao deletar cultura via API", error, { id });
+		throw error;
+	}
+}
+
+// ==================== PULVERIZAÇÕES ====================
+
+export async function getPulverizacoes(): Promise<Pulverizacao[]> {
+	try {
+		const data = await api.get<Pulverizacao[]>("/pulverizacoes");
+		return data ?? [];
+	} catch (error) {
+		logger.error("Erro ao obter pulverizações via API", error);
 		throw error;
 	}
 }
@@ -464,55 +230,69 @@ export async function addPulverizacao(
 		}
 
 		if (!produto || produto.trim().length < 2) {
-			throw new ValidationError(
-				"Produto deve ter pelo menos 2 caracteres",
-			);
+			throw new ValidationError("Produto deve ter pelo menos 2 caracteres");
 		}
 
-		const user = await getCurrentUser();
+		const pulverizacao = await api.post<Pulverizacao>("/pulverizacoes", {
+			culturaId,
+			data,
+			horario,
+			produto: produto.trim(),
+			dosagem: dosagem.trim(),
+			volumeCalda: volumeCalda.trim(),
+			observacao: observacao.trim(),
+		});
 
-		const { data: pulverizacao, error } = await supabase
-			.from("pulverizacoes")
-			.insert({
-				cultura_id: culturaId,
-				data,
-				horario,
-				produto: produto.trim(),
-				dosagem: dosagem.trim(),
-				volume_calda: volumeCalda.trim(),
-				observacao: observacao.trim(),
-				user_id: user.id,
-			})
-			.select()
-			.single();
-
-		if (error) throw error;
-		if (!pulverizacao)
-			throw new Error("Nenhum dado retornado ao criar pulverização");
-
-		logger.info("Pulverização criada com sucesso", { id: pulverizacao.id });
-		return pulverizacao as Pulverizacao;
+		logger.info("Pulverização criada com sucesso na API", { id: pulverizacao.id });
+		return pulverizacao;
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
-		logger.error("Erro ao adicionar pulverização", error);
+		logger.error("Erro ao adicionar pulverização via API", error);
 		throw error;
 	}
 }
 
+export async function togglePulverizacao(
+	id: string,
+	concluida: boolean,
+): Promise<void> {
+	try {
+		if (!id || typeof id !== "string") {
+			throw new ValidationError("ID da pulverização inválido");
+		}
+
+		await api.patch(`/pulverizacoes/${id}/toggle`, { concluida: !concluida });
+		logger.info("Status da pulverização alternado na API", { id, novo_status: !concluida });
+	} catch (error) {
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao alternar status da pulverização via API", error, { id });
+		throw error;
+	}
+}
+
+export async function deletePulverizacao(id: string): Promise<void> {
+	try {
+		if (!id || typeof id !== "string") {
+			throw new ValidationError("ID da pulverização inválido");
+		}
+
+		await api.delete(`/pulverizacoes/${id}`);
+		logger.info("Pulverização deletada na API", { id });
+	} catch (error) {
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao deletar pulverização via API", error, { id });
+		throw error;
+	}
+}
+
+// ==================== ÁREAS & VÍNCULOS ====================
+
 export async function getAreas(): Promise<Area[]> {
 	try {
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("areas")
-			.select("*")
-			.eq("user_id", user.id)
-			.order("nome", { ascending: true });
-
-		if (error) throw error;
+		const data = await api.get<Area[]>("/areas");
 		return data ?? [];
 	} catch (error) {
-		logger.error("Erro ao obter áreas", error);
+		logger.error("Erro ao obter áreas via API", error);
 		throw error;
 	}
 }
@@ -520,27 +300,15 @@ export async function getAreas(): Promise<Area[]> {
 export async function addArea(nome: string): Promise<Area> {
 	try {
 		if (!nome || nome.trim().length < 2) {
-			throw new ValidationError(
-				"Nome da área deve ter pelo menos 2 caracteres",
-			);
+			throw new ValidationError("Nome da área deve ter pelo menos 2 caracteres");
 		}
 
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("areas")
-			.insert({ nome: nome.trim(), user_id: user.id })
-			.select()
-			.single();
-
-		if (error) throw error;
-		if (!data) throw new Error("Nenhum dado retornado ao criar área");
-
-		logger.info("Área criada com sucesso", { area_id: data.id });
-		return data as Area;
+		const data = await api.post<Area>("/areas", { nome: nome.trim() });
+		logger.info("Área criada com sucesso na API", { area_id: data.id });
+		return data;
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
-		logger.error("Erro ao adicionar área", error, { nome });
+		logger.error("Erro ao adicionar área via API", error, { nome });
 		throw error;
 	}
 }
@@ -551,11 +319,11 @@ export async function deleteArea(id: string): Promise<void> {
 			throw new ValidationError("ID da área inválido");
 		}
 
-		const { error } = await supabase.from("areas").delete().eq("id", id);
-		if (error) throw error;
-		logger.info("Área deletada com sucesso", { id });
+		await api.delete(`/areas/${id}`);
+		logger.info("Área deletada com sucesso na API", { id });
 	} catch (error) {
-		logger.error("Erro ao deletar área", error, { id });
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao deletar área via API", error, { id });
 		throw error;
 	}
 }
@@ -582,24 +350,14 @@ export async function addAreaCultura(values: {
 			throw new ValidationError("Ano deve estar entre 1900 e 2100");
 		}
 
-		const user = await getCurrentUser();
-
-		const { data, error } = await supabase
-			.from("area_culturas")
-			.insert({ ...values, user_id: user.id })
-			.select()
-			.single();
-
-		if (error) throw error;
-		if (!data) throw new Error("Nenhum dado retornado ao criar associação");
-
-		logger.info("Área-Cultura associada com sucesso", {
+		const data = await api.post<AreaCultura>("/area-culturas", values);
+		logger.info("Área-Cultura associada com sucesso na API", {
 			area_id: values.area_id,
 		});
-		return data as AreaCultura;
+		return data;
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
-		logger.error("Erro ao adicionar associação área-cultura", error);
+		logger.error("Erro ao adicionar associação área-cultura via API", error);
 		throw error;
 	}
 }
@@ -610,14 +368,11 @@ export async function deleteAreaCultura(id: string): Promise<void> {
 			throw new ValidationError("ID da associação inválido");
 		}
 
-		const { error } = await supabase
-			.from("area_culturas")
-			.delete()
-			.eq("id", id);
-		if (error) throw error;
-		logger.info("Associação área-cultura deletada", { id });
+		await api.delete(`/area-culturas/${id}`);
+		logger.info("Associação área-cultura deletada na API", { id });
 	} catch (error) {
-		logger.error("Erro ao deletar associação área-cultura", error, { id });
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao deletar associação área-cultura via API", error, { id });
 		throw error;
 	}
 }
@@ -630,18 +385,11 @@ export async function getAreaCulturas(
 			throw new ValidationError("ID da área inválido");
 		}
 
-		const { data, error } = await supabase
-			.from("area_culturas")
-			.select("*, cultura:culturas(*)")
-			.eq("area_id", areaId)
-			.order("ano", { ascending: false });
-
-		if (error) throw error;
-		return (data ?? []) as (AreaCultura & { cultura: Cultura })[];
+		const data = await api.get<(AreaCultura & { cultura: Cultura })[]>(`/areas/${areaId}/culturas`);
+		return data ?? [];
 	} catch (error) {
-		logger.error("Erro ao obter culturas da área", error, {
-			area_id: areaId,
-		});
+		if (error instanceof ValidationError) throw error;
+		logger.error("Erro ao obter culturas da área via API", error, { area_id: areaId });
 		throw error;
 	}
 }

@@ -11,13 +11,16 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Calculator, Check, FileText, Layers } from "lucide-react";
 import { calcularCalda } from "@/lib/calculoCalda";
-import { gerarPdfCalda } from "@/lib/pdfGenerator";
 import "../styles/CalculadoraCaldaDialog.css";
 
 interface CalculadoraCaldaDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	onApplyResults?: (data: { volumeCalda: string; dosagem: string }) => void;
+	onApplyResults?: (data: {
+		volumeCalda: string;
+		dosagem: string;
+		produto1Total?: number;
+	}) => void;
 }
 
 export function CalculadoraCaldaDialog({
@@ -52,7 +55,8 @@ export function CalculadoraCaldaDialog({
 		capacidadeTanque,
 	]);
 
-	const handleDownloadPDF = () => {
+	const handleDownloadPDF = async () => {
+		const { gerarPdfCalda } = await import("@/lib/pdfGenerator");
 		gerarPdfCalda({
 			areaHa,
 			volumePorHectare,
@@ -74,6 +78,7 @@ export function CalculadoraCaldaDialog({
 			onApplyResults({
 				volumeCalda: `${resultado.volumeTotalAgua.toLocaleString("pt-BR")} L`,
 				dosagem: dosagemTexto,
+				produto1Total: resultado.produto1Total,
 			});
 		}
 		onOpenChange(false);

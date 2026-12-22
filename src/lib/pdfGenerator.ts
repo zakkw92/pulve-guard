@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, startOfDay, endOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { ResultadoCalculoCalda } from "./calculoCalda";
 import type { Pulverizacao, Cultura } from "./db";
@@ -219,10 +219,13 @@ export function gerarPdfRelatorio(dados: DadosPdfRelatorio) {
     doc.rect(0, 40, pageWidth, 2, "F");
 
     // Filtragem das operações
-    const operacoes = pulverizacoes.filter((i) => {
+    const inicio = startOfDay(startDate);
+    const fim = endOfDay(endDate);
+    const operacoes = inicio > fim ? [] : pulverizacoes.filter((i) => {
         const d = parseISO(i.data);
-        return d >= startDate && d <= endDate;
+        return d >= inicio && d <= fim;
     });
+    const culturasById = new Map(culturas.map((c) => [c.id, c]));
 
     const total = operacoes.length;
     const concluidas = operacoes.filter((i) => i.concluida).length;
@@ -288,7 +291,7 @@ export function gerarPdfRelatorio(dados: DadosPdfRelatorio) {
 
     const mapCulturas = new Map<string, { nome: string; total: number; concluidas: number }>();
     operacoes.forEach((op) => {
-        const c = culturas.find((c) => c.id === op.cultura_id);
+        const c = culturasById.get(op.cultura_id);
         const nome = c?.nome || "Outra Cultura";
         if (!mapCulturas.has(op.cultura_id)) mapCulturas.set(op.cultura_id, { nome, total: 0, concluidas: 0 });
         const entry = mapCulturas.get(op.cultura_id)!;
@@ -379,7 +382,7 @@ export function gerarPdfRelatorio(dados: DadosPdfRelatorio) {
         doc.setDrawColor(235, 235, 235);
         doc.line(15, y + 8, pageWidth - 15, y + 8);
 
-        const c = culturas.find((c) => c.id === op.cultura_id);
+        const c = culturasById.get(op.cultura_id);
         const dataFmt = `${format(parseISO(op.data), "dd/MM/yy")} ${op.horario.slice(0, 5)}`;
         const doseFmt = `${op.dosagem || "-"} | ${op.volume_calda || "-"}`;
 
@@ -404,15 +407,19 @@ export function gerarPdfRelatorio(dados: DadosPdfRelatorio) {
         y += 8;
     });
 
-    // Rodapé
-    doc.setDrawColor(200, 200, 200);
-    doc.line(15, pageHeight - 15, pageWidth - 15, pageHeight - 15);
+    // Rodapé em todas as páginas geradas
+    const totalPages = doc.getNumberOfPages();
+    for (let page = 1; page <= totalPages; page++) {
+        doc.setPage(page);
+        doc.setDrawColor(200, 200, 200);
+        doc.line(15, pageHeight - 15, pageWidth - 15, pageHeight - 15);
 
-    doc.setFontSize(8);
-    doc.setTextColor(120, 120, 120);
-    doc.setFont("helvetica", "normal");
-    doc.text("PULVE GUARD — Gestão Agrícola Inteligente • Relatório gerado automaticamente", 15, pageHeight - 9);
-    doc.text("Página 1", pageWidth - 15, pageHeight - 9, { align: "right" });
+        doc.setFontSize(8);
+        doc.setTextColor(120, 120, 120);
+        doc.setFont("helvetica", "normal");
+        doc.text("PULVE GUARD — Gestão Agrícola Inteligente • Relatório gerado automaticamente", 15, pageHeight - 9);
+        doc.text(`Página ${page} de ${totalPages}`, pageWidth - 15, pageHeight - 9, { align: "right" });
+    }
 
     doc.save(`PulveGuard_Relatorio_Operacoes_${format(startDate, "dd-MM-yyyy")}_a_${format(endDate, "dd-MM-yyyy")}.pdf`);
 }

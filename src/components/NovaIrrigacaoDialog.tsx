@@ -50,6 +50,9 @@ export function NovaIrrigacaoDialog({
 	const [saving, setSaving] = useState(false);
 	const [loadingCulturas, setLoadingCulturas] = useState(false);
 	const [calcOpen, setCalcOpen] = useState(false);
+	const [calcProdutoTotal, setCalcProdutoTotal] = useState<number | null>(
+		null,
+	);
 
 	const navigate = useNavigate();
 
@@ -80,9 +83,13 @@ export function NovaIrrigacaoDialog({
 	const handleApplyCalcResults = (results: {
 		volumeCalda: string;
 		dosagem: string;
+		produto1Total?: number;
 	}) => {
 		setVolumeCalda(results.volumeCalda);
 		setDosagem(results.dosagem);
+		if (results.produto1Total && results.produto1Total > 0) {
+			setCalcProdutoTotal(results.produto1Total);
+		}
 		toast.success("Valores da calculadora aplicados!");
 	};
 
@@ -108,13 +115,26 @@ export function NovaIrrigacaoDialog({
 			);
 
 			if (selectedStockProduct) {
-				const numDosagem = parseFloat(dosagem.replace(",", "."));
+				const matchNumero = dosagem
+					.replace(",", ".")
+					.match(/(\d+(?:\.\d+)?)/);
+				const numDosagem = matchNumero ? parseFloat(matchNumero[1]) : NaN;
 				const qtdAbater =
-					!isNaN(numDosagem) && numDosagem > 0 ? numDosagem : 1;
-				await deduzirEstoqueProduto(selectedStockProduct.id, qtdAbater);
-				toast.success(
-					`Pulverização agendada! Estoque de ${selectedStockProduct.nome} atualizado (-${qtdAbater} ${selectedStockProduct.unidade}).`,
-				);
+					calcProdutoTotal && calcProdutoTotal > 0
+						? calcProdutoTotal
+						: !isNaN(numDosagem) && numDosagem > 0
+							? numDosagem
+							: 1;
+				try {
+					await deduzirEstoqueProduto(selectedStockProduct.id, qtdAbater);
+					toast.success(
+						`Pulverização agendada! Estoque de ${selectedStockProduct.nome} atualizado (-${qtdAbater} ${selectedStockProduct.unidade}).`,
+					);
+				} catch {
+					toast.warning(
+						`Pulverização agendada, mas não foi possível deduzir o estoque de ${selectedStockProduct.nome}. Atualize manualmente.`,
+					);
+				}
 			} else {
 				toast.success("Pulverização agendada!");
 			}
@@ -126,6 +146,7 @@ export function NovaIrrigacaoDialog({
 			setVolumeCalda("");
 			setObservacao("");
 			setSelectedStockProduct(null);
+			setCalcProdutoTotal(null);
 			onOpenChange(false);
 			onSaved();
 		} catch {
