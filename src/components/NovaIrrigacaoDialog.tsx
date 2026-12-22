@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
+	Sheet,
+	SheetContent,
+	SheetHeader,
+	SheetTitle,
+	SheetDescription,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Calculator } from "lucide-react";
 import {
 	getCulturas,
 	addPulverizacao,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/db";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CalculadoraCaldaDialog } from "@/components/CalculadoraCaldaDialog";
+import { CalculadoraCaldaPanel } from "@/components/CalculadoraCaldaPanel";
 import { CulturaSection } from "@/components/sections/CulturaSection";
 import { ProdutoDosagemSection } from "@/components/sections/ProdutoDosagemSection";
 import { AgendamentoSection } from "@/components/sections/AgendamentoSection";
@@ -53,29 +54,29 @@ export function NovaIrrigacaoDialog({
 	const [volumeCalda, setVolumeCalda] = useState("");
 	const [observacao, setObservacao] = useState("");
 	const [culturas, setCulturas] = useState<Cultura[]>([]);
-	const [produtosEstoque, setProdutosEstoque] = useState<ProdutoEstoque[]>(
-		[],
-	);
+	const [produtosEstoque, setProdutosEstoque] = useState<ProdutoEstoque[]>([]);
 	const [selectedStockProduct, setSelectedStockProduct] =
 		useState<ProdutoEstoque | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [loadingCulturas, setLoadingCulturas] = useState(false);
-	const [calcOpen, setCalcOpen] = useState(false);
-	const [calcProdutoTotal, setCalcProdutoTotal] = useState<number | null>(
-		null,
-	);
+	const [activeView, setActiveView] = useState<"form" | "calculadora">("form");
+	const [calcProdutoTotal, setCalcProdutoTotal] = useState<number | null>(null);
 
 	const navigate = useNavigate();
 
 	useEffect(() => {
 		if (open) {
+			setActiveView("form");
 			setLoadingCulturas(true);
 			Promise.all([getCulturas(), getProdutos()])
 				.then(([cList, pList]) => {
 					setCulturas(cList);
 					setProdutosEstoque(pList);
 					if (prefill) {
-						if (prefill.culturaId && cList.some((c) => c.id === prefill.culturaId)) {
+						if (
+							prefill.culturaId &&
+							cList.some((c) => c.id === prefill.culturaId)
+						) {
 							setCulturaId(prefill.culturaId);
 						}
 						if (prefill.horario) setHorario(prefill.horario);
@@ -101,16 +102,15 @@ export function NovaIrrigacaoDialog({
 	}, [open, prefill]);
 
 	const horaNum = Number(horario.slice(0, 2));
-	const horarioPicoCalor = Number.isFinite(horaNum) && horaNum >= 10 && horaNum <= 16;
+	const horarioPicoCalor =
+		Number.isFinite(horaNum) && horaNum >= 10 && horaNum <= 16;
 	const mostrarAlertaClima =
 		horarioPicoCalor ||
 		(climaAlerta && climaAlerta.avaliacao.status !== "ideal");
 
 	const handleSelectProduto = (val: string) => {
 		setProduto(val);
-		const found = produtosEstoque.find(
-			(p) => p.nome === val || p.id === val,
-		);
+		const found = produtosEstoque.find((p) => p.nome === val || p.id === val);
 		setSelectedStockProduct(found || null);
 	};
 
@@ -124,7 +124,7 @@ export function NovaIrrigacaoDialog({
 		if (results.produto1Total && results.produto1Total > 0) {
 			setCalcProdutoTotal(results.produto1Total);
 		}
-		toast.success("Valores da calculadora aplicados!");
+		toast.success("Valores da calculadora aplicados no agendamento.");
 	};
 
 	const handleSave = async () => {
@@ -195,104 +195,149 @@ export function NovaIrrigacaoDialog({
 		navigate("/culturas");
 	};
 
+	const dataFormatada = defaultDate.split("-").reverse().join("/");
+
 	return (
-		<>
-			<Dialog open={open} onOpenChange={onOpenChange}>
-				<DialogContent className="dialog-content">
-					<DialogHeader>
-						<DialogTitle>Agendar Pulverização</DialogTitle>
-					</DialogHeader>
-
-					<div className="dialog-form">
-						<CulturaSection
-							culturaId={culturaId}
-							onCulturaChange={setCulturaId}
-							culturas={culturas}
-							loading={loadingCulturas}
-							onGoToCulturas={handleGoToCulturas}
-						/>
-
-						<ProdutoDosagemSection
-							produto={produto}
-							onProdutoChange={handleSelectProduto}
-							dosagem={dosagem}
-							onDosagemChange={setDosagem}
-							volumeCalda={volumeCalda}
-							onVolumeCalcaChange={setVolumeCalda}
-							produtosEstoque={produtosEstoque}
-							selectedStockProduct={selectedStockProduct}
-							onCalcularCalda={() => setCalcOpen(true)}
-						/>
-
-						<AgendamentoSection
-							horario={horario}
-							onHorarioChange={setHorario}
-							observacao={observacao}
-							onObservacaoChange={setObservacao}
-						/>
-
-						{mostrarAlertaClima && (
-							<div
-								className="rounded-lg border p-3 text-xs space-y-2"
-								style={{
-									borderColor: "hsl(var(--warning) / 0.45)",
-									backgroundColor: "hsl(var(--warning) / 0.08)",
-								}}
+		<Sheet open={open} onOpenChange={onOpenChange}>
+			<SheetContent
+				side="right"
+				className="w-full sm:max-w-xl p-0 flex flex-col bg-card border-l border-border"
+			>
+				<SheetHeader className="px-6 py-4 border-b border-border text-left shrink-0">
+					{activeView === "calculadora" ? (
+						<div className="space-y-1 pr-8">
+							<button
+								type="button"
+								onClick={() => setActiveView("form")}
+								className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline mb-1"
 							>
-								<div className="flex items-start gap-2">
-									<AlertTriangle
-										className="h-4 w-4 shrink-0 mt-0.5"
-										style={{ color: "hsl(var(--warning))" }}
-										aria-hidden="true"
-									/>
-									<div className="space-y-0.5">
-										<p className="font-semibold text-foreground">
-											{horarioPicoCalor
-												? `Horário (${horario}) em faixa de maior calor e evaporação`
-												: `${climaAlerta?.avaliacao.titulo} (${Math.round(climaAlerta?.ventoKmh ?? 0)} km/h, ${Math.round(climaAlerta?.tempC ?? 0)}°C)`}
-										</p>
-										{climaAlerta && climaAlerta.avaliacao.status !== "ideal" && (
-											<p className="text-muted-foreground">
-												{climaAlerta.avaliacao.motivos[0]}
+								<ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+								Voltar ao agendamento
+							</button>
+							<SheetTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
+								<Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
+								Calculadora de calda
+							</SheetTitle>
+							<SheetDescription>
+								Calcule água, tanques cheios e saideira sem sair do agendamento.
+							</SheetDescription>
+						</div>
+					) : (
+						<div className="space-y-1 pr-8">
+							<SheetTitle className="text-lg font-bold text-foreground">
+								Agendar pulverização
+							</SheetTitle>
+							<SheetDescription className="font-data">
+								Data selecionada: {dataFormatada}
+							</SheetDescription>
+						</div>
+					)}
+				</SheetHeader>
+
+				{activeView === "calculadora" ? (
+					<CalculadoraCaldaPanel
+						defaultProduto1={selectedStockProduct?.nome || produto}
+						onApplyResults={handleApplyCalcResults}
+						onClose={() => setActiveView("form")}
+					/>
+				) : (
+					<div className="flex flex-col flex-1 min-h-0">
+						<div className="flex-1 overflow-y-auto px-6 py-5 dialog-form">
+							<CulturaSection
+								culturaId={culturaId}
+								onCulturaChange={setCulturaId}
+								culturas={culturas}
+								loading={loadingCulturas}
+								onGoToCulturas={handleGoToCulturas}
+							/>
+
+							<ProdutoDosagemSection
+								produto={produto}
+								onProdutoChange={handleSelectProduto}
+								dosagem={dosagem}
+								onDosagemChange={setDosagem}
+								volumeCalda={volumeCalda}
+								onVolumeCalcaChange={setVolumeCalda}
+								produtosEstoque={produtosEstoque}
+								selectedStockProduct={selectedStockProduct}
+								onCalcularCalda={() => setActiveView("calculadora")}
+							/>
+
+							<AgendamentoSection
+								horario={horario}
+								onHorarioChange={setHorario}
+								observacao={observacao}
+								onObservacaoChange={setObservacao}
+							/>
+
+							{mostrarAlertaClima && (
+								<div
+									className="rounded-lg border p-3 text-xs space-y-2"
+									style={{
+										borderColor: "hsl(var(--warning) / 0.45)",
+										backgroundColor: "hsl(var(--warning) / 0.08)",
+									}}
+								>
+									<div className="flex items-start gap-2">
+										<AlertTriangle
+											className="h-4 w-4 shrink-0 mt-0.5"
+											style={{ color: "hsl(var(--warning))" }}
+											aria-hidden="true"
+										/>
+										<div className="space-y-0.5">
+											<p className="font-semibold text-foreground">
+												{horarioPicoCalor
+													? `Horário (${horario}) em faixa de maior calor e evaporação`
+													: `${climaAlerta?.avaliacao.titulo} (${Math.round(climaAlerta?.ventoKmh ?? 0)} km/h, ${Math.round(climaAlerta?.tempC ?? 0)}°C)`}
 											</p>
-										)}
+											{climaAlerta &&
+												climaAlerta.avaliacao.status !== "ideal" && (
+													<p className="text-muted-foreground">
+														{climaAlerta.avaliacao.motivos[0]}
+													</p>
+												)}
+										</div>
 									</div>
+									{horarioPicoCalor && (
+										<Button
+											type="button"
+											size="sm"
+											variant="outline"
+											onClick={() => setHorario("06:00")}
+											className="h-8 text-xs"
+										>
+											Ajustar para 06:00 (menor vento e calor)
+										</Button>
+									)}
 								</div>
-								{horarioPicoCalor && (
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										onClick={() => setHorario("06:00")}
-										className="h-8 text-xs"
-									>
-										Ajustar para 06:00 (menor vento e calor)
-									</Button>
-								)}
-							</div>
-						)}
+							)}
+						</div>
 
-						<Button
-							onClick={handleSave}
-							className="w-full"
-							disabled={
-								!culturaId ||
-								!produto ||
-								culturas.length === 0 ||
-								saving
-							}
-						>
-							{saving ? "Salvando..." : "Salvar"}
-						</Button>
+						<div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border bg-card shrink-0">
+							<Button
+								type="button"
+								variant="outline"
+								onClick={() => onOpenChange(false)}
+								disabled={saving}
+							>
+								Cancelar
+							</Button>
+							<Button
+								type="button"
+								onClick={handleSave}
+								disabled={
+									!culturaId ||
+									!produto ||
+									culturas.length === 0 ||
+									saving
+								}
+							>
+								{saving ? "Salvando…" : "Salvar agendamento"}
+							</Button>
+						</div>
 					</div>
-				</DialogContent>
-			</Dialog>
-
-			<CalculadoraCaldaDialog
-				open={calcOpen}
-				onOpenChange={setCalcOpen}
-				onApplyResults={handleApplyCalcResults}
-			/>
-		</>
+				)}
+			</SheetContent>
+		</Sheet>
 	);
 }

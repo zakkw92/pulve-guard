@@ -11,12 +11,12 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-	DialogFooter,
-} from "@/components/ui/dialog";
+	Sheet,
+	SheetContent,
+	SheetHeader,
+	SheetTitle,
+	SheetDescription,
+} from "@/components/ui/sheet";
 import {
 	Package,
 	Plus,
@@ -507,25 +507,32 @@ export default function EstoquePage() {
 				</div>
 			)}
 
-			<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-				<DialogContent className="sm:max-w-md rounded-2xl">
-					<DialogHeader>
-						<DialogTitle className="estoque-dialog-title">
-							<Package className="estoque-dialog-icon" />
+			<Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
+				<SheetContent
+					side="right"
+					className="w-full sm:max-w-md p-0 flex flex-col bg-card border-l border-border"
+				>
+					<SheetHeader className="px-6 py-4 border-b border-border text-left shrink-0">
+						<SheetTitle className="estoque-dialog-title pr-8">
+							<Package className="h-5 w-5 text-primary" aria-hidden="true" />
 							{editingProduto
-								? "Editar Produto no Estoque"
-								: "Cadastrar Novo Produto"}
-						</DialogTitle>
-					</DialogHeader>
+								? "Editar produto"
+								: "Novo produto no estoque"}
+						</SheetTitle>
+						<SheetDescription>
+							Defina categoria, unidade e estoque mínimo para alertas automáticos.
+						</SheetDescription>
+					</SheetHeader>
 
-					<div className="estoque-dialog-content">
+					<div className="flex-1 overflow-y-auto px-6 py-5 estoque-dialog-content">
 						<div className="estoque-dialog-field">
-							<Label className="estoque-dialog-label">
-								Nome do Produto
+							<Label htmlFor="est-nome" className="estoque-dialog-label">
+								Nome do produto
 							</Label>
 							<Input
+								id="est-nome"
 								type="text"
-								placeholder="Ex: HEAT, AMINOL 806, OPERA..."
+								placeholder="Ex: HEAT, AMINOL 806, OPERA…"
 								value={nome}
 								onChange={(e) => setNome(e.target.value)}
 							/>
@@ -542,7 +549,7 @@ export default function EstoquePage() {
 										setCategoria(v as CategoriaProduto)
 									}
 								>
-									<SelectTrigger className="text-xs">
+									<SelectTrigger className="text-sm">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
@@ -557,7 +564,7 @@ export default function EstoquePage() {
 
 							<div className="estoque-dialog-field">
 								<Label className="estoque-dialog-label">
-									Unidade de Medida
+									Unidade
 								</Label>
 								<Select
 									value={unidade}
@@ -565,7 +572,7 @@ export default function EstoquePage() {
 										setUnidade(v as UnidadeMedida)
 									}
 								>
-									<SelectTrigger className="text-xs">
+									<SelectTrigger className="text-sm">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
@@ -581,55 +588,59 @@ export default function EstoquePage() {
 
 						<div className="estoque-dialog-grid">
 							<div className="estoque-dialog-field">
-								<Label className="estoque-dialog-label">
-									Quantidade em Estoque
+								<Label htmlFor="est-qtd" className="estoque-dialog-label">
+									Saldo atual
 								</Label>
 								<Input
+									id="est-qtd"
 									type="number"
+									min="0"
 									step="0.1"
 									placeholder="Ex: 50"
 									value={quantidade}
-									onChange={(e) =>
-										setQuantidade(e.target.value)
-									}
+									onChange={(e) => setQuantidade(e.target.value)}
+									className="font-data"
 								/>
 							</div>
 
 							<div className="estoque-dialog-field">
-								<Label className="estoque-dialog-label">
-									Estoque Mínimo (Alerta)
+								<Label htmlFor="est-min" className="estoque-dialog-label">
+									Estoque mínimo (alerta)
 								</Label>
 								<Input
+									id="est-min"
 									type="number"
+									min="0"
 									step="0.1"
 									placeholder="Ex: 10"
 									value={estoqueMinimo}
-									onChange={(e) =>
-										setEstoqueMinimo(e.target.value)
-									}
+									onChange={(e) => setEstoqueMinimo(e.target.value)}
+									className="font-data"
 								/>
 							</div>
 						</div>
 					</div>
 
-					<DialogFooter className="estoque-dialog-footer">
+					<div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border bg-card shrink-0">
 						<Button
+							type="button"
 							variant="outline"
 							onClick={() => setDialogOpen(false)}
 						>
 							Cancelar
 						</Button>
 						<Button
+							type="button"
 							onClick={handleSave}
 							className="estoque-dialog-button-save"
 						>
 							{editingProduto
-								? "Salvar Alterações"
-								: "Cadastrar Produto"}
+								? "Salvar alterações"
+								: "Cadastrar produto"}
 						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+					</div>
+				</SheetContent>
+			</Sheet>
 		</div>
 	);
 }

@@ -221,47 +221,36 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 			</div>
 
 			{mostrarBusca && (
-				<div className={`weather-card-search-dialog active`}>
-					<div
-						className={`weather-card-search-modal ${forceWhiteText ? "dark" : "light"}`}
+				<form
+					onSubmit={handleSearchSubmit}
+					className="weather-card-inline-search"
+				>
+					<input
+						type="text"
+						placeholder="Digite o nome da cidade…"
+						value={buscaCidade}
+						onChange={(e) => setBuscaCidade(e.target.value)}
+						className="weather-card-search-modal-input"
+						aria-label="Nome da cidade"
+						autoFocus
+					/>
+					<button
+						type="submit"
+						className="weather-card-search-modal-button"
 					>
-						<button
-							type="button"
-							onClick={() => {
-								setMostrarBusca(false);
-								setBuscaCidade("");
-							}}
-							className={`weather-card-search-modal-close ${forceWhiteText ? "dark" : "light"}`}
-						>
-							✕
-						</button>
-						<h3
-							className={`weather-card-search-modal-header ${forceWhiteText ? "dark" : "light"}`}
-						>
-							<MapPin className="h-5 w-5" />
-							Selecionar Cidade
-						</h3>
-						<form
-							onSubmit={handleSearchSubmit}
-							className="weather-card-search-modal-form"
-						>
-							<input
-								type="text"
-								placeholder="Digite o nome da cidade..."
-								value={buscaCidade}
-								onChange={(e) => setBuscaCidade(e.target.value)}
-								className={`weather-card-search-modal-input ${forceWhiteText ? "dark" : "light"}`}
-								autoFocus
-							/>
-							<button
-								type="submit"
-								className="weather-card-search-modal-button"
-							>
-								Buscar
-							</button>
-						</form>
-					</div>
-				</div>
+						Buscar
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							setMostrarBusca(false);
+							setBuscaCidade("");
+						}}
+						className="weather-card-inline-cancel"
+					>
+						Cancelar
+					</button>
+				</form>
 			)}
 
 			<div

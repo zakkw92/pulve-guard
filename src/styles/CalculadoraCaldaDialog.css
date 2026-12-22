@@ -1,52 +1,39 @@
-/* Calculadora Calda Dialog Styles */
-
-.calculadora-dialog-content {
-  @apply max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6;
-}
-
-.calculadora-dialog-header {
-  @apply flex items-center gap-2 text-xl;
-}
-
-.calculadora-dialog-icon {
-  @apply h-5 w-5 text-primary;
-}
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: caderno-de-campo · redesign: full · v2.0.0 */
 
 .calculadora-form-grid {
-  @apply grid grid-cols-2 gap-3;
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-3.5;
 }
 
 .calculadora-form-group {
-  @apply space-y-1;
+  @apply space-y-1.5;
 }
 
 .calculadora-form-label {
-  @apply text-xs font-medium;
+  @apply text-xs font-semibold text-foreground;
 }
 
 .calculadora-form-input {
-  @apply w-full;
+  @apply w-full bg-background;
 }
 
 .calculadora-form-fullwidth {
-  @apply col-span-2;
+  @apply sm:col-span-2;
 }
 
-/* Resultado */
 .calculadora-resultado-container {
-  @apply rounded-xl bg-muted/50 p-4 border space-y-3;
+  @apply rounded-xl bg-background p-4 border border-border space-y-3;
 }
 
 .calculadora-resultado-header {
-  @apply text-sm font-semibold text-primary flex items-center gap-1.5;
+  @apply text-sm font-semibold text-foreground flex items-center gap-1.5;
 }
 
 .calculadora-resultado-grid {
-  @apply grid grid-cols-2 gap-3 text-sm;
+  @apply grid grid-cols-2 gap-3;
 }
 
 .calculadora-resultado-card {
-  @apply bg-background p-2.5 rounded-lg border;
+  @apply bg-card p-3 rounded-lg border border-border;
 }
 
 .calculadora-resultado-label {
@@ -54,22 +41,30 @@
 }
 
 .calculadora-resultado-value {
-  @apply font-bold;
+  @apply text-lg font-bold text-foreground;
 }
 
 .calculadora-resultado-value--primary {
-  @apply text-primary;
+  color: hsl(var(--primary));
 }
 
-/* Dialog Footer */
+.calculadora-receita-row {
+  @apply rounded-lg bg-card border border-border px-3 py-2 text-xs;
+}
+
+.calculadora-receita-row--saideira {
+  border-color: hsl(var(--warning) / 0.45);
+  background-color: hsl(var(--warning) / 0.06);
+}
+
 .calculadora-dialog-footer {
-  @apply flex items-center justify-between sm:justify-between w-full pt-4 border-t;
+  @apply flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-t border-border bg-card shrink-0;
 }
 
 .calculadora-button-pdf {
-  @apply gap-2 text-primary;
+  @apply gap-1.5;
 }
 
 .calculadora-button-group {
-  @apply flex gap-2;
+  @apply flex items-center gap-2 ml-auto;
 }
