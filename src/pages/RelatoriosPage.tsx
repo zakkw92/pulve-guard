@@ -4,7 +4,7 @@ import {
 	CheckCircle,
 	Clock,
 	TrendingUp,
-	Sparkles,
+	ClipboardList,
 	Loader2,
 	AlertTriangle,
 } from "lucide-react";
@@ -187,12 +187,12 @@ export default function RelatoriosPage() {
 				<CardContent className="p-4 sm:p-5 space-y-3">
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex flex-wrap items-center gap-2">
-							<Sparkles className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+							<ClipboardList className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
 							<h3 className="text-sm font-semibold text-foreground">
-								Diagnóstico executivo com IA
+								Resumo operacional do período
 							</h3>
 							{estoqueAlerta.length > 0 && (
-								<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+								<span className="relatorio-alert-pill">
 									<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
 									{estoqueAlerta.length} insumo(s) em alerta
 								</span>
@@ -207,13 +207,13 @@ export default function RelatoriosPage() {
 							{iaLoading ? (
 								<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 							) : (
-								<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+								<ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
 							)}
 							{iaLoading
-								? "Analisando..."
+								? "Analisando…"
 								: diagnosticoIa
-									? "Atualizar diagnóstico"
-									: "Gerar diagnóstico IA"}
+									? "Atualizar resumo"
+									: "Gerar resumo"}
 						</Button>
 					</div>
 

@@ -13,7 +13,7 @@
 }
 
 .page-header__title {
-	@apply text-lg font-bold text-foreground text-white;
+	@apply text-lg font-bold text-foreground;
 }
 
 /* Empty state card */

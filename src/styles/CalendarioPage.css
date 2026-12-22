@@ -1,8 +1,8 @@
-/* Banner de notificação */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: caderno-de-campo · redesign: full · v2.0.0 */
 .notif-banner {
-	@apply rounded-2xl px-4 py-3
-	bg-gradient-to-r from-green-900 via-emerald-800 to-green-950
-	text-white flex items-center gap-3 border border-white/10 shadow-md;
+	background-color: hsl(var(--surface-shell));
+	border: 1px solid hsl(var(--surface-shell-border));
+	@apply rounded-xl px-4 py-3 text-primary-foreground flex items-center gap-3;
 }
 
 .notif-banner__body {
@@ -14,18 +14,18 @@
 }
 
 .notif-banner__sub {
-	@apply text-xs text-white/60 mt-0.5;
+	@apply text-xs text-primary-foreground/75 mt-0.5;
 }
 
 .notif-banner__btn {
-	@apply bg-white/15 hover:bg-white/25 text-white border border-white/30 shrink-0;
+	@apply bg-card text-foreground hover:bg-secondary border border-card shrink-0 font-semibold;
 }
 
 .notif-granted {
-	@apply rounded-2xl px-4 py-2.5
-	bg-emerald-950/60 border border-emerald-800/40
-	text-emerald-400 text-sm font-semibold
-	flex items-center gap-2;
+	background-color: hsl(var(--success) / 0.1);
+	border: 1px solid hsl(var(--success) / 0.35);
+	color: hsl(var(--success));
+	@apply rounded-xl px-4 py-2 text-xs font-semibold flex items-center gap-2;
 }
 
 /* Calendar legend */
@@ -58,32 +58,32 @@
 	@apply flex-1 flex flex-col gap-3;
 }
 
-/* Header do dia */
 .dia-header {
-	@apply rounded-2xl px-5 py-4
-	bg-gradient-to-r from-green-900 via-emerald-800 to-green-950
-	text-white flex items-center justify-between border border-white/10 shadow-md;
+	background-color: hsl(var(--surface-shell));
+	border: 1px solid hsl(var(--surface-shell-border));
+	@apply rounded-xl px-5 py-4 text-primary-foreground flex items-center justify-between gap-3;
 }
 
 .dia-header__date {
-	@apply text-lg font-bold leading-none capitalize;
+	@apply text-lg font-bold leading-none capitalize tracking-tight;
 }
 
 .dia-header__sub {
-	@apply text-sm text-white/60 mt-1 flex items-center gap-2;
+	@apply text-sm text-primary-foreground/75 mt-1 flex items-center gap-2;
 }
 
 .dia-header__badge {
-	@apply bg-yellow-400/20 text-yellow-300 text-xs font-semibold px-2 py-0.5 rounded-full;
+	background-color: hsl(var(--accent));
+	color: hsl(var(--accent-foreground));
+	@apply text-xs font-semibold px-2 py-0.5 rounded-md;
 }
 
 .dia-header__btn {
-	@apply bg-white/15 hover:bg-white/25 text-white border border-white/30 gap-1.5 transition-all shadow-sm;
+	@apply bg-card text-foreground hover:bg-secondary border border-card gap-1.5 font-semibold transition-colors;
 }
 
-/* Card de pulverização */
 .cal-card {
-	@apply rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex p-3;
+	@apply rounded-xl border border-border bg-card overflow-hidden flex p-3 transition-colors;
 }
 
 .cal-card--done {
@@ -119,7 +119,7 @@
 }
 
 .cal-card__horario {
-	@apply text-sm font-bold text-foreground tabular-nums shrink-0;
+	@apply text-sm font-bold text-foreground font-data shrink-0;
 }
 
 .cal-card__meta {

@@ -9,7 +9,7 @@ import {
 	Navigation,
 	MapPin,
 	Search,
-	Sparkles,
+	ClipboardCheck,
 	CheckCircle2,
 	AlertTriangle,
 	XCircle,
@@ -185,23 +185,20 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 						</span>
 
 						<button
+							type="button"
 							onClick={obterLocalizacaoGPS}
 							title="Usar minha localização GPS atual"
-							className={`weather-card-gps-button ${forceWhiteText ? "dark" : "light"}`}
+							className="weather-card-gps-button"
 						>
-							<Navigation />
+							<Navigation aria-hidden="true" />
 							GPS
 						</button>
-						<span
-							className={`weather-card-separator ${forceWhiteText ? "dark" : "light"}`}
-						>
-							•
-						</span>
 						<button
+							type="button"
 							onClick={() => setMostrarBusca(!mostrarBusca)}
-							className={`weather-card-change-city-button ${forceWhiteText ? "dark" : "light"}`}
+							className="weather-card-change-city-button"
 						>
-							<Search />
+							<Search aria-hidden="true" />
 							Mudar cidade
 						</button>
 					</div>
@@ -398,19 +395,17 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 							className="weather-card-ai-btn gap-1.5"
 						>
 							{iaLoading ? (
-								<Loader2 className="h-3.5 w-3.5 animate-spin" />
+								<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 							) : (
-								<Sparkles className="h-3.5 w-3.5" />
+								<ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
 							)}
-							{iaLoading ? "Analisando..." : "Analisar com IA"}
+							{iaLoading ? "Analisando…" : "Recomendação técnica"}
 						</Button>
 					</div>
 
 					{iaRecomendacao && (
-						<div
-							className={`weather-card-ai-result ${forceWhiteText ? "dark" : "light"}`}
-						>
-							<Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-400" />
+						<div className="weather-card-ai-result">
+							<ClipboardCheck className="h-4 w-4 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
 							<p>{iaRecomendacao}</p>
 						</div>
 					)}
@@ -423,10 +418,8 @@ export function WeatherCard({ forceWhiteText = false }: WeatherCardProps) {
 
 			{previsao.length > 0 && (
 				<div className="weather-card-forecast-section">
-					<h4
-						className={`weather-card-forecast-title ${forceWhiteText ? "dark" : "light"}`}
-					>
-						PRÓXIMOS DIAS
+					<h4 className="weather-card-forecast-title">
+						Próximos dias
 					</h4>
 					<div className="weather-card-forecast-grid">
 						{previsao

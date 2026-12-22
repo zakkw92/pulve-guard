@@ -292,7 +292,7 @@ export default function EstoquePage() {
 						) : (
 							<Camera className="h-4 w-4" />
 						)}
-						{lendoFoto ? "Lendo foto..." : "Foto (IA)"}
+						{lendoFoto ? "Lendo rótulo…" : "Ler rótulo / NF"}
 					</Button>
 					<Button
 						onClick={handleOpenNewDialog}

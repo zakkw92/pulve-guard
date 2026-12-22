@@ -4,13 +4,14 @@ import { Input } from "@/components/ui/input";
 import {
 	Mic,
 	MicOff,
-	Sparkles,
 	Loader2,
 	CheckCircle2,
 	AlertTriangle,
 	XCircle,
 	Wind,
 	Droplets,
+	Thermometer,
+	Wand2,
 } from "lucide-react";
 import { api } from "@/services/api";
 import type { Cultura, ProdutoEstoque } from "@/lib/db";
@@ -95,10 +96,10 @@ export function CalendarioIaBar({
 			});
 			setComando("");
 			onExtracted(parsed);
-			toast.success("Campos preenchidos pela IA! Confira e clique em Salvar.");
+			toast.success("Formulário preenchido. Revise os campos e salve.");
 		} catch (err: unknown) {
 			toast.error(
-				(err as Error).message || "Não foi possível interpretar o comando com IA",
+				(err as Error).message || "Não foi possível interpretar o comando",
 			);
 		} finally {
 			setProcessando(false);
@@ -114,7 +115,7 @@ export function CalendarioIaBar({
 
 		const Ctor = getSpeechRecognitionCtor();
 		if (!Ctor) {
-			toast.error("Seu navegador não suporta reconhecimento de voz. Digite o comando ao lado.");
+			toast.error("Seu navegador não suporta ditado por voz. Digite o comando ao lado.");
 			return;
 		}
 
@@ -149,44 +150,62 @@ export function CalendarioIaBar({
 		void interpretarTexto(comando);
 	};
 
-	const statusClasses =
+	const statusBadgeStyle =
 		climaResumo?.avaliacao.status === "ideal"
-			? "bg-emerald-950/75 border-emerald-500/40 text-emerald-100"
+			? {
+					backgroundColor: "hsl(var(--success) / 0.12)",
+					color: "hsl(var(--success))",
+				}
 			: climaResumo?.avaliacao.status === "atencao"
-				? "bg-amber-950/75 border-amber-500/40 text-amber-100"
-				: "bg-red-950/75 border-red-500/40 text-red-100";
+				? {
+						backgroundColor: "hsl(var(--warning) / 0.14)",
+						color: "hsl(var(--warning))",
+					}
+				: {
+						backgroundColor: "hsl(var(--destructive) / 0.12)",
+						color: "hsl(var(--destructive))",
+					};
 
 	return (
-		<div className="space-y-2.5">
+		<section
+			aria-label="Condições de campo e agendamento rápido"
+			className="rounded-xl border border-border bg-card divide-y divide-border"
+		>
 			{climaResumo && (
-				<div
-					className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs backdrop-blur-sm ${statusClasses}`}
-				>
-					<div className="flex items-center gap-2 min-w-0">
-						{climaResumo.avaliacao.status === "ideal" ? (
-							<CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-						) : climaResumo.avaliacao.status === "atencao" ? (
-							<AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-						) : (
-							<XCircle className="h-4 w-4 text-red-400 shrink-0" />
-						)}
-						<span className="font-semibold whitespace-nowrap">
+				<div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+					<div className="flex flex-wrap items-center gap-2.5 min-w-0">
+						<span
+							className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap"
+							style={statusBadgeStyle}
+						>
+							{climaResumo.avaliacao.status === "ideal" ? (
+								<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							) : climaResumo.avaliacao.status === "atencao" ? (
+								<AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							) : (
+								<XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							)}
 							{climaResumo.avaliacao.titulo}
 						</span>
-						<span className="opacity-80 truncate hidden sm:inline">
-							· {climaResumo.avaliacao.motivos[0]}
+						<span className="text-xs text-muted-foreground truncate">
+							{climaResumo.avaliacao.motivos[0]}
 						</span>
 					</div>
-					<div className="flex items-center gap-3 font-medium opacity-90 whitespace-nowrap">
-						<span>
-							{climaResumo.cidade} · {Math.round(climaResumo.tempC)}°C
+
+					<div className="flex items-center gap-4 text-xs font-data text-foreground whitespace-nowrap">
+						<span className="font-sans font-semibold text-muted-foreground">
+							{climaResumo.cidade}
 						</span>
 						<span className="inline-flex items-center gap-1">
-							<Wind className="h-3.5 w-3.5" />
+							<Thermometer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+							{Math.round(climaResumo.tempC)}°C
+						</span>
+						<span className="inline-flex items-center gap-1">
+							<Wind className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
 							{Math.round(climaResumo.ventoKmh)} km/h
 						</span>
 						<span className="inline-flex items-center gap-1">
-							<Droplets className="h-3.5 w-3.5" />
+							<Droplets className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
 							{Math.round(climaResumo.umidade)}%
 						</span>
 					</div>
@@ -195,39 +214,34 @@ export function CalendarioIaBar({
 
 			<form
 				onSubmit={handleSubmit}
-				className="flex flex-wrap items-center gap-2 rounded-xl border border-white/20 bg-black/35 p-2 backdrop-blur-md"
+				className="flex flex-wrap items-center gap-2 px-3 py-2.5"
 			>
-				<div className="flex items-center gap-1.5 px-1.5 text-xs font-semibold text-emerald-300 whitespace-nowrap">
-					<Sparkles className="h-4 w-4 shrink-0" />
-					<span className="hidden sm:inline">Agendar com IA</span>
-				</div>
 				<Input
 					type="text"
 					value={comando}
 					onChange={(e) => setComando(e.target.value)}
-					placeholder='Fale ou digite: "Amanhã 06h, 1.5 L/ha Opera na Soja, 150 L calda"'
+					placeholder='Agendamento rápido: "Amanhã 06h, 1,5 L/ha Opera na Soja, 150 L calda"'
 					disabled={processando}
-					className="h-9 flex-1 min-w-[200px] border-white/20 bg-white/10 text-white placeholder:text-white/60 text-xs sm:text-sm"
+					aria-label="Descreva ou dite o agendamento da pulverização"
+					className="h-9 flex-1 min-w-[200px] bg-background border-input text-sm"
 				/>
-				<div className="flex items-center gap-1.5">
+				<div className="flex items-center gap-2">
 					{speechSupported && (
 						<Button
 							type="button"
 							size="sm"
-							variant={ouvindo ? "destructive" : "secondary"}
+							variant={ouvindo ? "destructive" : "outline"}
 							onClick={handleToggleMic}
 							disabled={processando}
-							title={ouvindo ? "Parar gravação" : "Falar agendamento"}
+							title={ouvindo ? "Parar gravação" : "Ditar agendamento"}
 							className="h-9 gap-1.5"
 						>
 							{ouvindo ? (
-								<MicOff className="h-4 w-4 animate-pulse" />
+								<MicOff className="h-4 w-4" aria-hidden="true" />
 							) : (
-								<Mic className="h-4 w-4" />
+								<Mic className="h-4 w-4" aria-hidden="true" />
 							)}
-							<span className="hidden sm:inline">
-								{ouvindo ? "Ouvindo..." : "Voz"}
-							</span>
+							<span>{ouvindo ? "Ouvindo…" : "Ditar"}</span>
 						</Button>
 					)}
 					<Button
@@ -237,14 +251,14 @@ export function CalendarioIaBar({
 						className="h-9 gap-1.5"
 					>
 						{processando ? (
-							<Loader2 className="h-4 w-4 animate-spin" />
+							<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 						) : (
-							<Sparkles className="h-4 w-4" />
+							<Wand2 className="h-4 w-4" aria-hidden="true" />
 						)}
-						{processando ? "Lendo..." : "Preencher"}
+						{processando ? "Lendo…" : "Preencher"}
 					</Button>
 				</div>
 			</form>
-		</div>
+		</section>
 	);
 }

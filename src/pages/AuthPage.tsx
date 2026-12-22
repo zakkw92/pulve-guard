@@ -40,37 +40,41 @@ export default function AuthPage() {
     };
 
     return (
-        <div className="auth-wrapper min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-emerald-950 via-green-900 to-zinc-950 p-4">
-            <Card className="w-full max-w-md bg-card/95 backdrop-blur-md border border-border/40 rounded-3xl shadow-2xl p-6 md:p-8">
-                <CardHeader className="text-center pb-2">
-                    <div className="flex justify-center items-center mb-1">
-                        <img 
-                            src="/Logo.png" 
-                            alt="Pulve Guard Logo" 
-                            className="h-44 w-auto object-contain drop-shadow-md" 
+        <div className="auth-wrapper min-h-screen w-full flex items-center justify-center bg-background p-4">
+            <Card className="w-full max-w-md bg-card border border-border rounded-xl p-6 md:p-8">
+                <CardHeader className="text-center pb-2 space-y-3">
+                    <div className="flex justify-center items-center">
+                        <img
+                            src="/Logo.png"
+                            alt="Pulve Guard Logo"
+                            className="h-28 w-auto object-contain"
                         />
                     </div>
-                    
-                    
-                    <div className="space-y-1.5 mt-2">
-                        <h2 className="text-sm font-extrabold tracking-[0.2em] text-primary uppercase">
-                            Monitoramento e Controle de PUlverização
-                        </h2>
-                        <p className="text-base text-muted-foreground font-medium">
-                            {isLogin ? "Entre na sua conta para continuar" : "Crie sua nova conta"}
+
+                    <div className="space-y-1">
+                        <h1 className="text-xl font-bold text-foreground tracking-tight">
+                            Pulve Guard
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            {isLogin
+                                ? "Entre na sua conta para gerenciar pulverizações"
+                                : "Crie sua conta para iniciar o controle de campo"}
                         </p>
                     </div>
                 </CardHeader>
                 <CardContent className="pt-4">
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">E-mail</Label>
+                            <Label htmlFor="auth-email" className="text-sm font-medium text-foreground">
+                                E-mail
+                            </Label>
                             <div className="relative">
-                                <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+                                <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                 <Input
+                                    id="auth-email"
                                     type="email"
                                     placeholder="seu@email.com"
-                                    className="pl-10 h-12 rounded-xl bg-background/50 border-input"
+                                    className="pl-10 h-11 rounded-lg bg-background border-input"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     maxLength={255}
@@ -80,13 +84,16 @@ export default function AuthPage() {
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Senha</Label>
+                            <Label htmlFor="auth-password" className="text-sm font-medium text-foreground">
+                                Senha
+                            </Label>
                             <div className="relative">
-                                <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+                                <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                 <Input
+                                    id="auth-password"
                                     type="password"
-                                    placeholder="••••••••"
-                                    className="pl-10 h-12 rounded-xl bg-background/50 border-input"
+                                    placeholder="Mínimo 6 caracteres"
+                                    className="pl-10 h-11 rounded-lg bg-background border-input"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     minLength={6}
@@ -96,14 +103,29 @@ export default function AuthPage() {
                             </div>
                         </div>
 
-                        <Button type="submit" className="w-full h-12 rounded-xl font-semibold text-base gap-2 shadow-lg shadow-primary/20 transition-all hover:scale-[1.01]" disabled={loading}>
-                            {loading ? "Aguarde..." : isLogin ? "Entrar no Sistema" : "Cadastrar Conta"} <ArrowRight className="h-4 w-4" />
+                        <Button
+                            type="submit"
+                            className="w-full h-11 rounded-lg font-semibold text-sm gap-2 transition-colors"
+                            disabled={loading}
+                        >
+                            {loading
+                                ? "Aguarde…"
+                                : isLogin
+                                    ? "Entrar no sistema"
+                                    : "Cadastrar conta"}
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Button>
                     </form>
 
-                    <div className="text-center mt-6 pt-4 border-t border-border/40">
-                        <button type="button" onClick={() => setIsLogin(!isLogin)} className="text-sm font-medium text-primary hover:underline transition-colors">
-                            {isLogin ? "Não tem conta? Cadastre-se gratuitamente" : "Já tem conta? Faça login"}
+                    <div className="text-center mt-6 pt-4 border-t border-border">
+                        <button
+                            type="button"
+                            onClick={() => setIsLogin(!isLogin)}
+                            className="text-sm font-medium text-primary hover:underline transition-colors"
+                        >
+                            {isLogin
+                                ? "Não tem conta? Cadastre-se gratuitamente"
+                                : "Já tem conta? Faça login"}
                         </button>
                     </div>
                 </CardContent>

@@ -13,25 +13,24 @@ export function WeatherDialog({ className }: WeatherDialogProps) {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className={`gap-2 bg-white/15 hover:bg-white/25 border-white/30 text-white hover:text-white font-semibold transition-all shadow-sm ${className || ""}`}
+          size="sm"
+          className={`gap-2 bg-card hover:bg-secondary border-border text-foreground font-semibold transition-colors ${className || ""}`}
         >
-          <CloudSun className="h-4 w-4 text-white animate-pulse" />
-          Previsão do Tempo
+          <CloudSun className="h-4 w-4 text-primary" aria-hidden="true" />
+          Previsão do tempo
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md bg-zinc-950 border-zinc-800 text-white">
+      <DialogContent className="sm:max-w-lg bg-card border-border text-foreground">
         <DialogHeader>
-          <DialogTitle className="text-white flex items-center gap-2 font-bold">
-            <CloudSun className="h-5 w-5 text-amber-400" />
-            Condições Climáticas
+          <DialogTitle className="text-foreground flex items-center gap-2 font-bold">
+            <CloudSun className="h-5 w-5 text-primary" aria-hidden="true" />
+            Condições climáticas
           </DialogTitle>
         </DialogHeader>
         <div className="mt-2">
-          <WeatherCard forceWhiteText={true} />
+          <WeatherCard />
         </div>
       </DialogContent>
     </Dialog>
   );
 }
-
-

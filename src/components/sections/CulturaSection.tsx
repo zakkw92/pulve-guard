@@ -24,7 +24,7 @@ export function CulturaSection({
 				<p className="dialog-section__title">Cultura</p>
 				<div className="dialog-loading">
 					<div className="dialog-loading__spinner" />
-					Carregando culturas...
+					Carregando culturas…
 				</div>
 			</div>
 		);
@@ -48,7 +48,7 @@ export function CulturaSection({
 						onClick={onGoToCulturas}
 						className="dialog-empty-culturas__link"
 					>
-						Ir para Culturas →
+						Cadastrar cultura
 					</button>
 				</div>
 			</div>

@@ -232,13 +232,23 @@ export function NovaIrrigacaoDialog({
 						/>
 
 						{mostrarAlertaClima && (
-							<div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs space-y-1.5">
+							<div
+								className="rounded-lg border p-3 text-xs space-y-2"
+								style={{
+									borderColor: "hsl(var(--warning) / 0.45)",
+									backgroundColor: "hsl(var(--warning) / 0.08)",
+								}}
+							>
 								<div className="flex items-start gap-2">
-									<AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+									<AlertTriangle
+										className="h-4 w-4 shrink-0 mt-0.5"
+										style={{ color: "hsl(var(--warning))" }}
+										aria-hidden="true"
+									/>
 									<div className="space-y-0.5">
-										<p className="font-semibold text-amber-700 dark:text-amber-300">
+										<p className="font-semibold text-foreground">
 											{horarioPicoCalor
-												? `Horário (${horario}) em faixa de maior calor/evaporação`
+												? `Horário (${horario}) em faixa de maior calor e evaporação`
 												: `${climaAlerta?.avaliacao.titulo} (${Math.round(climaAlerta?.ventoKmh ?? 0)} km/h, ${Math.round(climaAlerta?.tempC ?? 0)}°C)`}
 										</p>
 										{climaAlerta && climaAlerta.avaliacao.status !== "ideal" && (
@@ -254,9 +264,9 @@ export function NovaIrrigacaoDialog({
 										size="sm"
 										variant="outline"
 										onClick={() => setHorario("06:00")}
-										className="h-7 text-xs"
+										className="h-8 text-xs"
 									>
-										Ajustar para 06:00 (menor vento/calor)
+										Ajustar para 06:00 (menor vento e calor)
 									</Button>
 								)}
 							</div>

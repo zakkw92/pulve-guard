@@ -1,25 +1,24 @@
-/* Hero */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: caderno-de-campo · redesign: full · v2.0.0 */
 .areas-hero {
-	@apply rounded-2xl p-6
-	bg-gradient-to-r from-green-900 via-emerald-800 to-green-950
-	text-white flex items-center justify-between border border-white/10 shadow-md;
+	background-color: hsl(var(--surface-shell));
+	border: 1px solid hsl(var(--surface-shell-border));
+	@apply rounded-xl p-5 sm:p-6 text-primary-foreground flex items-center justify-between gap-4;
 }
 
 .areas-hero__title {
-	@apply text-2xl font-bold leading-none;
+	@apply text-2xl font-bold leading-none tracking-tight;
 }
 
 .areas-hero__subtitle {
-	@apply text-sm text-white/60 mt-1;
+	@apply text-sm text-primary-foreground/75 mt-1 font-data;
 }
 
 .areas-hero__btn {
-	@apply bg-white/15 hover:bg-white/25 text-white border border-white/30 gap-2 transition-all shadow-sm;
+	@apply bg-card text-foreground hover:bg-secondary border border-card gap-2 font-semibold transition-colors;
 }
 
-/* Card de área */
 .area-card {
-	@apply rounded-2xl shadow-sm hover:shadow-md transition-all;
+	@apply rounded-xl border border-border bg-card transition-colors;
 }
 
 .area-card__content {

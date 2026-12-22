@@ -73,8 +73,8 @@ export function ProdutoDosagemSection({
 						<SelectContent>
 							{produtosEstoque.length > 0 && (
 								<>
-									<div className="px-2 py-1.5 text-[11px] font-bold text-emerald-600 uppercase tracking-wider">
-										Produtos do Estoque
+									<div className="px-2 py-1.5 text-xs font-semibold text-primary">
+										Produtos do estoque
 									</div>
 									{produtosEstoque.map((p) => (
 										<SelectItem key={p.id} value={p.nome}>
@@ -88,8 +88,8 @@ export function ProdutoDosagemSection({
 										</SelectItem>
 									))}
 									<div className="border-t my-1" />
-									<div className="px-2 py-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-										Categorias Gerais
+									<div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+										Categorias gerais
 									</div>
 								</>
 							)}

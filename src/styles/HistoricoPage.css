@@ -1,39 +1,40 @@
-/* Hero */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: caderno-de-campo · redesign: full · v2.0.0 */
 .historico-hero {
-	@apply rounded-2xl p-6
-	bg-gradient-to-r from-green-900 via-emerald-800 to-green-950
-	text-white flex items-start justify-between gap-4 border border-white/10 shadow-md;
+	background-color: hsl(var(--surface-shell));
+	border: 1px solid hsl(var(--surface-shell-border));
+	@apply rounded-xl p-5 sm:p-6 text-primary-foreground flex flex-wrap items-start justify-between gap-4;
 }
 
 .historico-hero__title {
-	@apply text-2xl font-bold leading-none;
+	@apply text-2xl font-bold leading-none tracking-tight;
 }
 
 .historico-hero__subtitle {
-	@apply text-sm text-white/60 mt-1 flex items-center gap-2;
+	@apply text-sm text-primary-foreground/75 mt-1 flex items-center gap-2 font-data;
 }
 
 .historico-hero__badge {
-	@apply bg-yellow-400/20 text-yellow-300 text-xs font-semibold px-2 py-0.5 rounded-full;
+	background-color: hsl(var(--accent));
+	color: hsl(var(--accent-foreground));
+	@apply text-xs font-semibold px-2 py-0.5 rounded-md font-sans;
 }
 
-/* Filtros */
 .historico-filtros {
 	@apply flex gap-1.5 shrink-0;
 }
 
 .historico-filtro {
-	@apply px-3 py-1.5 rounded-full text-xs font-semibold
-	text-white/60 hover:text-white hover:bg-white/10 transition-all;
+	background-color: hsl(var(--surface-shell-muted));
+	border: 1px solid hsl(var(--surface-shell-border));
+	@apply px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-foreground/85 hover:text-primary-foreground transition-colors;
 }
 
 .historico-filtro--active {
-	@apply bg-white/20 text-white;
+	@apply bg-card text-foreground border-card;
 }
 
-/* Card */
 .historico-card {
-	@apply rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex;
+	@apply rounded-xl border border-border bg-card overflow-hidden flex transition-colors;
 }
 
 .historico-card--done {
