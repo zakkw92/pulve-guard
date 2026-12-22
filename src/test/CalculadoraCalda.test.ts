@@ -155,4 +155,30 @@ describe("calcularCaldaMistura", () => {
     expect(res.numeroTanques).toBe(0);
     expect(res.produtos).toEqual([]);
   });
+
+  it("calcula corretamente cobertura parcial (ex: 50% da área mantendo dose cheia por tanque)", () => {
+    const res = calcularCaldaMistura({
+      areaHa: 79.4,
+      volumePorHectare: 100,
+      capacidadeTanque: 2000,
+      produtos: [
+        { nome: "ADSIS", dosagemHa: 0.15, unidade: "L", coberturaPct: 50 },
+        { nome: "FEROCE", dosagemHa: 0.6, unidade: "kg", coberturaPct: 100 },
+        { nome: "BRAVENGIS", dosagemHa: 2.0, unidade: "L", coberturaPct: 100 },
+        { nome: "ZAPP QI 620", dosagemHa: 1.0, unidade: "L", coberturaPct: 100 },
+      ],
+    });
+
+    expect(res.volumeTotalAgua).toBeCloseTo(7940, 5);
+    expect(res.numeroTanques).toBe(4);
+    expect(res.temTanqueFracionado).toBe(true);
+    expect(res.volumeUltimoTanque).toBeCloseTo(1940, 5);
+
+    expect(res.produtos[0].areaEfetivaHa).toBeCloseTo(39.7, 5);
+    expect(res.produtos[0].total).toBeCloseTo(5.955, 3);
+    expect(res.produtos[0].porTanqueCheio).toBeCloseTo(3.0, 5);
+    expect(res.produtos[1].total).toBeCloseTo(47.64, 5);
+    expect(res.produtos[2].total).toBeCloseTo(158.8, 5);
+    expect(res.produtos[3].total).toBeCloseTo(79.4, 5);
+  });
 });

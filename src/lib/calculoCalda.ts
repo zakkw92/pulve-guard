@@ -23,12 +23,15 @@ export interface ItemMisturaInput {
     nome: string;
     dosagemHa: number;
     unidade?: string;
+    coberturaPct?: number; // 1..100 (padrão 100%)
 }
 
 export interface ItemMisturaResultado {
     nome: string;
     dosagemHa: number;
     unidade: string;
+    coberturaPct: number;
+    areaEfetivaHa: number;
     total: number;
     porTanqueCheio: number;
     ultimoTanque: number;
@@ -56,9 +59,16 @@ export function calcularCaldaMistura(
 ): ResultadoCalculoMistura {
     const { areaHa, volumePorHectare, capacidadeTanque, produtos } = input;
 
-    const hasInvalidDose = produtos.some(
-        (p) => !Number.isFinite(p.dosagemHa) || p.dosagemHa < 0,
-    );
+    const hasInvalidItem = produtos.some((p) => {
+        const cob = p.coberturaPct ?? 100;
+        return (
+            !Number.isFinite(p.dosagemHa) ||
+            p.dosagemHa < 0 ||
+            !Number.isFinite(cob) ||
+            cob < 0 ||
+            cob > 100
+        );
+    });
 
     if (
         !Number.isFinite(areaHa) ||
@@ -67,7 +77,7 @@ export function calcularCaldaMistura(
         areaHa <= 0 ||
         volumePorHectare <= 0 ||
         capacidadeTanque <= 0 ||
-        hasInvalidDose
+        hasInvalidItem
     ) {
         return {
             volumeTotalAgua: 0,
@@ -97,15 +107,22 @@ export function calcularCaldaMistura(
     const haUltimoTanque = volumeUltimoTanque / volumePorHectare;
 
     const resultadosProdutos: ItemMisturaResultado[] = produtos.map((p, idx) => {
+        const coberturaPct = p.coberturaPct ?? 100;
+        const areaEfetivaHa = areaHa * (coberturaPct / 100);
+        const total = areaEfetivaHa * p.dosagemHa;
+        // Dose cheia por tanque mantém a concentração correta da calda nas áreas que recebem o produto
         const porTanqueCheio = haPorTanqueCheio * p.dosagemHa;
         const ultimoTanque = temTanqueFracionado
             ? haUltimoTanque * p.dosagemHa
             : porTanqueCheio;
+
         return {
             nome: p.nome.trim() || `Produto ${idx + 1}`,
             dosagemHa: p.dosagemHa,
-            unidade: p.unidade?.trim() || "L/kg",
-            total: areaHa * p.dosagemHa,
+            unidade: p.unidade?.trim() || "L",
+            coberturaPct,
+            areaEfetivaHa,
+            total,
             porTanqueCheio,
             ultimoTanque,
         };

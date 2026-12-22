@@ -68,3 +68,26 @@
 .calculadora-button-group {
   @apply flex items-center gap-2 ml-auto;
 }
+
+.calculadora-import-box {
+  @apply rounded-xl border border-border bg-background p-3.5 space-y-2.5;
+}
+
+.calculadora-gleba-chip {
+  @apply inline-flex items-center gap-1 rounded-lg border border-border bg-card
+    px-2.5 py-1.5 text-xs font-medium text-foreground cursor-pointer
+    transition-colors hover:border-primary/50 focus-visible:outline-none
+    focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98];
+}
+
+.calculadora-gleba-chip--active {
+  background-color: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.calculadora-hint-banner {
+  border: 1px solid hsl(var(--warning) / 0.4);
+  background-color: hsl(var(--warning) / 0.08);
+  @apply rounded-lg px-3 py-2 text-xs text-foreground;
+}

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, SprayCan, Check, Trash2, Bell } from "lucide-react";
+import { Plus, SprayCan, Check, Trash2, Bell, Calculator } from "lucide-react";
 
 import {
     getPulverizacoes,
@@ -39,6 +39,7 @@ import "../styles/CalendarioPage.css";
 export default function CalendarioPage() {
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [dialogInitialView, setDialogInitialView] = useState<"form" | "calculadora">("form");
     const [aiPrefill, setAiPrefill] = useState<AgendamentoPrefill | null>(null);
     const [pulverizacoes, setPulverizacoes] = useState<Pulverizacao[]>([]);
     const [culturas, setCulturas] = useState<Cultura[]>([]);
@@ -232,6 +233,7 @@ export default function CalendarioPage() {
                         }
                     }
                     setAiPrefill(prefill);
+                    setDialogInitialView("form");
                     setDialogOpen(true);
                 }}
             />
@@ -291,11 +293,27 @@ export default function CalendarioPage() {
                                 )}
                             </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <WeatherDialog />
                             <Button
+                                type="button"
+                                variant="outline"
                                 size="sm"
-                                onClick={() => setDialogOpen(true)}
+                                onClick={() => {
+                                    setDialogInitialView("calculadora");
+                                    setDialogOpen(true);
+                                }}
+                                className="gap-1.5"
+                            >
+                                <Calculator className="h-4 w-4" aria-hidden="true" />
+                                Calculadora / Ficha
+                            </Button>
+                            <Button
+                                size="sm"
+                                onClick={() => {
+                                    setDialogInitialView("form");
+                                    setDialogOpen(true);
+                                }}
                                 className="dia-header__btn"
                             >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -447,9 +465,13 @@ export default function CalendarioPage() {
                 open={dialogOpen}
                 onOpenChange={(open) => {
                     setDialogOpen(open);
-                    if (!open) setAiPrefill(null);
+                    if (!open) {
+                        setAiPrefill(null);
+                        setDialogInitialView("form");
+                    }
                 }}
                 defaultDate={dateStr}
+                initialView={dialogInitialView}
                 onSaved={loadData}
                 prefill={aiPrefill}
                 climaAlerta={

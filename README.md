@@ -20,10 +20,10 @@
 * **Alerta climático no agendamento:** dentro do painel lateral (**Sheet**), avisa sobre horários de pico de calor/vento (10h–16h) com ajuste em 1 clique para `06:00`.
 * **Notificações nativas:** lembretes prévios via Web Notifications API para pulverizações pendentes.
 
-### 🧪 2. Mistura de Tanque & Calculadora de Calda Integrada
+### 🧪 2. Mistura de Tanque, Importação de Ficha PDF & Calculadora Integrada
+* **Importação de Ficha de Campo (PDF ou foto):** via `/api/ia/ler-ficha` (Gemini), extrai automaticamente todas as glebas/áreas, produtos, doses, unidades (`L`, `kg`, `mL`, `g`) e **cobertura (%)** — basta informar taxa (L/ha) e tanque do pulverizador (salvos como padrão no aparelho).
 * Suporte a **múltiplos produtos por aplicação** (ex.: fungicida + inseticida + adjuvante), salvos de forma estruturada em `pulverizacao_produtos` com baixa atômica individual no estoque.
-* Calculadora integrada diretamente no mesmo **Sheet** de agendamento (sem modais empilhados), exibindo **água total**, **número de abastecimentos**, **dosagem por tanque cheio** e **receita da saideira** para toda a mistura.
-* Exportação da receita completa da mistura em **PDF** e aplicação direta no agendamento.
+* Calculadora acessível em 1 clique no Calendário e no mesmo **Sheet** de agendamento, exibindo **água total**, **número de abastecimentos**, **dosagem por tanque cheio** e **receita da saideira** para toda a mistura, com exportação em **PDF**.
 
 ### 📦 3. Controle & Baixa Atômica de Estoque (`/estoque`)
 * **Cadastro por foto (rótulo ou nota fiscal):** o botão **Ler rótulo / NF** comprime a foto no navegador e envia para `/api/ia/ler-produto` (Gemini Vision), preenchendo nome, categoria, saldo, unidade e estoque mínimo automaticamente.
@@ -60,6 +60,7 @@
   * `POST /api/clima/analise` — recomendação agronômica climática
   * `POST /api/ia/agendar` — extração estruturada de comando por voz/texto
   * `POST /api/ia/ler-produto` — leitura de rótulo/nota fiscal via visão computacional
+  * `POST /api/ia/ler-ficha` — leitura de Ficha de Campo / receituário agronômico (PDF ou foto)
   * `POST /api/ia/relatorio` — diagnóstico executivo do período × estoque
 * **Banco de Dados & Auth:** Supabase (PostgreSQL 17, Auth, RLS otimizado, índices de FK, tabela `pulverizacao_produtos` para mistura de tanque e RPC `deduzir_estoque_produto`).
 * **Testes & Qualidade:** Vitest, React Testing Library, ESLint e verificação visual Hallmark (`sloplint`).
@@ -106,7 +107,7 @@ npm run dev
 
 ## 🧪 Testes Automatizados
 
-O projeto possui **10 suítes (36 testes unitários)** cobrindo cálculo de calda e mistura de tanque, motor de janela climática, validações, notificações, relatórios, Modo Campo, cache/fila offline e endpoints serverless (clima + IA):
+O projeto possui **11 suítes (40 testes unitários)** cobrindo cálculo de calda, mistura de tanque com cobertura parcial, motor de janela climática, validações, notificações, relatórios, Modo Campo, cache/fila offline e endpoints serverless (clima + IA):
 
 ```bash
 npm run test

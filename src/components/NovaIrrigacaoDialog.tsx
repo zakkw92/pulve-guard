@@ -38,6 +38,7 @@ interface Props {
 	onOpenChange: (open: boolean) => void;
 	defaultDate: string;
 	onSaved: () => void;
+	initialView?: "form" | "calculadora";
 	prefill?: AgendamentoPrefill | null;
 	climaAlerta?: {
 		avaliacao: AvaliacaoJanela;
@@ -60,6 +61,7 @@ export function NovaIrrigacaoDialog({
 	onOpenChange,
 	defaultDate,
 	onSaved,
+	initialView = "form",
 	prefill,
 	climaAlerta,
 }: Props) {
@@ -80,7 +82,7 @@ export function NovaIrrigacaoDialog({
 
 	useEffect(() => {
 		if (open) {
-			setActiveView("form");
+			setActiveView(initialView);
 			setLoadingCulturas(true);
 			Promise.all([getCulturas(), getProdutos()])
 				.then(([cList, pList]) => {
@@ -120,7 +122,7 @@ export function NovaIrrigacaoDialog({
 				})
 				.finally(() => setLoadingCulturas(false));
 		}
-	}, [open, prefill]);
+	}, [open, prefill, initialView]);
 
 	const horaNum = Number(horario.slice(0, 2));
 	const horarioPicoCalor =
@@ -166,6 +168,18 @@ export function NovaIrrigacaoDialog({
 					};
 				}),
 			);
+		}
+		if (!culturaId && results.culturaSugerida) {
+			const alvo = results.culturaSugerida.toLowerCase();
+			const matchCultura = culturas.find(
+				(c) =>
+					alvo.includes(c.nome.toLowerCase()) ||
+					c.nome.toLowerCase().includes(alvo),
+			);
+			if (matchCultura) setCulturaId(matchCultura.id);
+		}
+		if (results.observacaoExtra && !observacao.trim()) {
+			setObservacao(results.observacaoExtra);
 		}
 		toast.success("Receita da calculadora aplicada na mistura.");
 	};

@@ -8,12 +8,15 @@ export interface ProdutoPdfCalda {
     nome: string;
     dosagemHa: string;
     unidade?: string;
+    coberturaPct?: number;
+    areaEfetivaHa?: number;
     porTanqueCheio: number;
     ultimoTanque: number;
     total: number;
 }
 
 export interface DadosPdfCalda {
+    glebaNome?: string;
     areaHa: string;
     volumePorHectare: string;
     capacidadeTanque: string;
@@ -38,6 +41,7 @@ export interface DadosPdfCalda {
 
 export function gerarPdfCalda(dados: DadosPdfCalda) {
     const {
+        glebaNome,
         areaHa,
         volumePorHectare,
         capacidadeTanque,
@@ -121,6 +125,9 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
 
     doc.text(`• Volume Total de Água: ${resultado.volumeTotalAgua.toLocaleString("pt-BR")} L`, 110, y + 8);
     doc.text(`• Tanques Necessários: ${resultado.numeroTanques} abastecimento(s)`, 110, y + 15);
+    if (glebaNome?.trim()) {
+        doc.text(`• Gleba / Área: ${glebaNome.trim().slice(0, 34)}`, 110, y + 22);
+    }
 
     y += 34;
 
@@ -153,7 +160,11 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
 
     listaProdutos.forEach((prod, idx) => {
         const isEven = idx % 2 === 0;
-        const unit = prod.unidade || "L-kg";
+        const unit = prod.unidade || "L";
+        const cobLabel =
+            prod.coberturaPct !== undefined && prod.coberturaPct < 100
+                ? ` (${prod.coberturaPct}%)`
+                : "";
         doc.setFillColor(isEven ? 255 : 248, isEven ? 255 : 250, isEven ? 255 : 248);
         doc.rect(15, y, pageWidth - 30, 10, "F");
         doc.setDrawColor(230, 230, 230);
@@ -162,7 +173,7 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
         doc.setTextColor(40, 40, 40);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
-        doc.text(prod.nome.slice(0, 28), 20, y + 6.5);
+        doc.text(`${prod.nome}${cobLabel}`.slice(0, 28), 20, y + 6.5);
 
         doc.setFont("helvetica", "normal");
         doc.text(`${prod.dosagemHa} ${unit}/ha`, 75, y + 6.5);
@@ -182,11 +193,18 @@ export function gerarPdfCalda(dados: DadosPdfCalda) {
     y += 5;
 
     const tanquesCheiosCount = resultado.temTanqueFracionado ? resultado.numeroTanques - 1 : resultado.numeroTanques;
+    const formatItemTanque = (p: ProdutoPdfCalda, qtd: number) => {
+        const cob =
+            p.coberturaPct !== undefined && p.coberturaPct < 100
+                ? ` [cob. ${p.coberturaPct}%, total ${p.total.toFixed(2)} ${p.unidade || "L"}]`
+                : "";
+        return `${qtd.toFixed(2)} ${p.unidade || "L"} de ${p.nome}${cob}`;
+    };
     const textoCheio = `Adicionar ${capacidadeTanque} L de água + ${listaProdutos
-        .map((p) => `${p.porTanqueCheio.toFixed(2)} ${p.unidade || "L-kg"} de ${p.nome}`)
+        .map((p) => formatItemTanque(p, p.porTanqueCheio))
         .join(" + ")}`;
     const textoSaideira = `Adicionar ${Math.round(resultado.volumeUltimoTanque)} L de água + ${listaProdutos
-        .map((p) => `${p.ultimoTanque.toFixed(2)} ${p.unidade || "L-kg"} de ${p.nome}`)
+        .map((p) => formatItemTanque(p, p.ultimoTanque))
         .join(" + ")}`;
 
     doc.setFont("helvetica", "normal");
